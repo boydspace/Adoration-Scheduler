@@ -6,7 +6,9 @@ class ActionSchedulerBootstrapIntegrationTest extends \WP_UnitTestCase
 {
     public function test_standard_action_scheduler_lifecycle_initializes_the_api(): void
     {
-        $this->assertSame('1.0.13', ADORATION_SCHEDULER_VERSION);
+        $header = get_file_data(ADORATION_SCHEDULER_FILE, ['version' => 'Version']);
+        $this->assertNotEmpty($header['version']);
+        $this->assertSame($header['version'], ADORATION_SCHEDULER_VERSION);
         $this->assertTrue(class_exists('ActionScheduler'));
         $this->assertTrue(function_exists('as_schedule_single_action'));
         $this->assertGreaterThan(0, did_action('action_scheduler_init'));
