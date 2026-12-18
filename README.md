@@ -115,3 +115,7 @@ Adoration Scheduler has reached its 1.0 release. As with any WordPress plugin, t
 ## License
 
 GPLv2 or later. See [LICENSE](LICENSE) for the full text.
+
+## Public SMS consent guide
+
+Place `[adoration_sms_info]` in a public WordPress Shortcode block. It links to /monthly-adoration/ by default. For another signup page use `[adoration_sms_info signup_url="https://example.org/adoration/"]`. The example stays visible between schedules and cannot enroll visitors. Confirm the parish name, policy links and text settings in SMS Settings. Check the page signed out. Include screenshots of the active signup window and any other enrollment paths used by your parish, with personal information removed.

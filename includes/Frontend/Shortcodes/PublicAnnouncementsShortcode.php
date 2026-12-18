@@ -48,6 +48,7 @@ class PublicAnnouncementsShortcode
             \AdorationScheduler\Core\Logger::error('[AdorationScheduler] PublicAnnouncementsShortcode failed: ' . $e->getMessage());
         }
 
+        if (!$rows) return '';
         ob_start();
         ?>
         <div class="adoration-widget adoration-public-announcements uk-width-1-1" id="<?php echo esc_attr($uid); ?>">

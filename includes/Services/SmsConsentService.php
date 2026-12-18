@@ -21,9 +21,40 @@ class SmsConsentService
             && trim((string)($person['sms_consent_version'] ?? '')) !== '';
     }
 
-    public static function render_checkbox(string $id, bool $checked = false): void
+    /** Public, read-only example. No registration or reminder preference is submitted. */
+    public static function info_shortcode($atts = []): string
     {
-        if (!SmsSettingsPage::is_configured()) return;
+        $args = shortcode_atts(['signup_url' => home_url('/monthly-adoration/')], (array)$atts, 'adoration_sms_info');
+        $url = esc_url($args['signup_url'], ['https', 'http']);
+        ob_start();
+        ?>
+        <section class="adoration-sms-info">
+            <h2><?php esc_html_e('Eucharistic Adoration text messages', 'adoration-scheduler'); ?></h2>
+            <p><?php esc_html_e('Text messages are optional. You can reserve an hour without signing up for texts.', 'adoration-scheduler'); ?></p>
+            <?php if (!SmsSettingsPage::is_configured()): ?>
+                <p><?php esc_html_e('Text enrollment is currently unavailable.', 'adoration-scheduler'); ?></p>
+            <?php endif; ?>
+            <ol>
+                <li><a href="<?php echo $url; ?>"><?php esc_html_e('Open the Adoration schedule', 'adoration-scheduler'); ?></a> and choose <strong>Sign up</strong> beside an available hour.</li>
+                <li>In the signup window, enter your name, email and phone number.</li>
+                <li>To receive texts, select the optional checkbox below the phone field. It starts unchecked.</li>
+                <li>Select <strong>Confirm Signup</strong> to save your choice.</li>
+            </ol>
+            <fieldset disabled style="min-width:0;padding:1em;border:1px solid #b7bfda">
+                <legend>Signup example only</legend>
+                <div>Phone</div>
+                <input type="tel" placeholder="(555) 123-4567" disabled aria-label="Example phone number">
+                <?php self::render_checkbox(wp_unique_id('adoration-example-'), false, true); ?>
+            </fieldset>
+            <p>When available, you can also change your SMS choice in <strong>Reminder Preferences</strong> and select <strong>Save Preferences</strong>. Reply STOP to unsubscribe or HELP for assistance.</p>
+        </section>
+        <?php
+        return (string) ob_get_clean();
+    }
+
+    public static function render_checkbox(string $id, bool $checked = false, bool $example = false): void
+    {
+        if (!$example && !SmsSettingsPage::is_configured()) return;
 
         $o = SmsSettingsPage::get_options();
         $organization = trim((string)$o['consent_organization_name']);
@@ -105,7 +136,7 @@ class SmsConsentService
         ?>
         <div class="adoration-sms-consent uk-margin-small-top">
             <label for="<?php echo esc_attr($id); ?>" class="adoration-sms-consent-label">
-                <input type="checkbox" class="uk-checkbox adoration-sms-consent-checkbox" name="sms_consent" id="<?php echo esc_attr($id); ?>" value="1" <?php checked($checked); ?> />
+                <input type="checkbox" class="uk-checkbox adoration-sms-consent-checkbox" <?php if (!$example): ?>name="sms_consent"<?php else: ?>disabled<?php endif; ?> id="<?php echo esc_attr($id); ?>" value="1" <?php checked($checked); ?> />
                 <span class="adoration-sms-consent-copy">
                     <strong class="adoration-sms-consent-title"><?php echo esc_html(sprintf(__('I agree to receive SMS messages from %s.', 'adoration-scheduler'), $organization)); ?></strong>
                     <span class="adoration-sms-consent-details">

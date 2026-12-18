@@ -34,7 +34,7 @@ class AnnouncementsRenderer
     public static function render_slider(array $rows, string $uid): string
     {
         if (empty($rows)) {
-            return '<p class="uk-margin-remove">' . esc_html__('No announcements right now.', 'adoration-scheduler') . '</p>';
+            return '';
         }
 
         // A one-slide "slider" is just visual overhead (empty arrows/dots) —
