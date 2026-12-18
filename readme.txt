@@ -4,7 +4,7 @@ Tags: adoration, eucharistic adoration, scheduling, church, parish
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 1.0.13
+Stable tag: 1.0.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,10 @@ Cloudflare Terms of Service: https://www.cloudflare.com/website-terms/
 Cloudflare Privacy Policy: https://www.cloudflare.com/privacypolicy/
 
 == Changelog ==
+
+= 1.0.14 =
+* Adds WordPress update notifications and optional automatic updates from GitHub. Install 1.0.14 manually once, then choose Enable auto-updates under Plugins while the plugin is active.
+* WordPress checks the public boydspace/Adoration-Scheduler repository and verifies the release ZIP against the SHA-256 digest supplied by GitHub. No adorer records or credentials are sent. GitHub receives the server's requests. See https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement.
 
 = 1.0.13 =
 * Added explicit, optional SMS consent disclosures to public Adoration signup and My Adoration reminder preferences.
