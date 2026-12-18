@@ -74,6 +74,13 @@ class DashboardPage {
         <div class="wrap">
             <h1 class="wp-heading-inline"><?php echo esc_html__('Dashboard', 'adoration-scheduler'); ?></h1>
             <hr class="wp-header-end" />
+            <p class="description">
+                <?php
+                /* translators: %s: installed plugin version. */
+                printf(esc_html__('Adoration Scheduler version %s', 'adoration-scheduler'), esc_html(ADORATION_SCHEDULER_VERSION));
+                ?>
+                &middot; <a href="<?php echo esc_url('https://github.com/boydspace/Adoration-Scheduler/releases/tag/' . rawurlencode(ADORATION_SCHEDULER_VERSION)); ?>"><?php esc_html_e('Release notes', 'adoration-scheduler'); ?></a>
+            </p>
 
             <?php if ($show_onboarding_card): ?>
                 <div style="background:#fff; border:1px solid #dcdcde; border-left:4px solid #2271b1; border-radius:4px; padding:16px 20px; margin-top:16px; max-width:1100px;">
