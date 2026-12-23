@@ -78,6 +78,8 @@ class EmailLogRetentionService
      */
     public static function run_purge(): void
     {
+        (new \AdorationScheduler\Domain\Repositories\SmsLogRepository())->purge_expired();
+
         // Allow disabling on the fly
         $enabled = apply_filters('adoration_scheduler_email_log_retention_enabled', true);
         if (!$enabled) return;

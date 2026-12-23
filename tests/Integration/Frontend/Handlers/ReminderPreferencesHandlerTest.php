@@ -18,7 +18,7 @@ class ReminderPreferencesHandlerTest extends AdorationIntegrationTestCase
 
     public function test_saves_channel_and_lead_time_preferences(): void
     {
-        $person_id = $this->make_person();
+        $person_id = $this->make_person(['phone' => '555-123-4567']);
 
         $ok = ReminderPreferencesHandler::save_and_reschedule($person_id, false, true, 12);
         $this->assertTrue($ok);
@@ -28,6 +28,9 @@ class ReminderPreferencesHandlerTest extends AdorationIntegrationTestCase
         $this->assertFalse($repo->is_email_reminder_opt_in($person));
         $this->assertTrue($repo->is_sms_reminder_opt_in($person));
         $this->assertNotEmpty($person['sms_consent_at']);
+        $this->assertSame('+15551234567', $person['sms_consent_phone']);
+        $this->assertFalse($repo->is_sms_reminder_opt_in(array_replace($person, ['phone' => '555-123-4568'])));
+        $this->assertTrue($repo->is_sms_reminder_opt_in(array_replace($person, ['phone' => '+1 (555) 123-4567'])));
         $this->assertSame('2026-11-17-v1', $person['sms_consent_version']);
         $this->assertSame('reminder_preferences', $person['sms_consent_source']);
         $this->assertSame(12, $repo->get_reminder_lead_hours($person));
@@ -45,7 +48,7 @@ class ReminderPreferencesHandlerTest extends AdorationIntegrationTestCase
 
     public function test_disabling_sms_records_withdrawal_immediately(): void
     {
-        $person_id = $this->make_person();
+        $person_id = $this->make_person(['phone' => '555-123-4568']);
         ReminderPreferencesHandler::save_and_reschedule($person_id, true, true, 24);
         ReminderPreferencesHandler::save_and_reschedule($person_id, true, false, 24);
 

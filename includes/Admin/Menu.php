@@ -178,6 +178,14 @@ class Menu {
             'adoration_scheduler_email_log',
             [__CLASS__, 'render_email_log_page']
         );
+        add_submenu_page(
+            'adoration_scheduler_dashboard',
+            __('SMS Delivery Log', 'adoration-scheduler'),
+            __('SMS Delivery Log', 'adoration-scheduler'),
+            self::CAP_MANAGE_SETTINGS,
+            \AdorationScheduler\Admin\Pages\SmsLogPage::SLUG,
+            [\AdorationScheduler\Admin\Pages\SmsLogPage::class, 'render']
+        );
 
         // Anti-Spam (settings-level)
         add_submenu_page(
@@ -342,6 +350,7 @@ class Menu {
             'adoration_scheduler_people_import_export',
             'adoration_scheduler_email_templates',
             'adoration_scheduler_email_log',
+            'adoration_scheduler_sms_log',
             'adoration_scheduler_antispam',
             'adoration_scheduler_pages_shortcodes',
             'adoration_scheduler_access',
@@ -378,6 +387,7 @@ class Menu {
             'adoration_scheduler_access'            => __('Access & Privacy', 'adoration-scheduler'),
             'adoration_scheduler_coverage_alerts'   => __('Coverage Alerts', 'adoration-scheduler'),
             'adoration_scheduler_sms'               => __('SMS Reminders', 'adoration-scheduler'),
+            'adoration_scheduler_sms_log'           => __('SMS Delivery Log', 'adoration-scheduler'),
             'adoration_scheduler_coverage_report'   => __('Coverage Report', 'adoration-scheduler'),
             'adoration_scheduler_attendance'        => __('Attendance', 'adoration-scheduler'),
             'adoration_scheduler_no_show_alerts'    => __('No-Show Alerts', 'adoration-scheduler'),

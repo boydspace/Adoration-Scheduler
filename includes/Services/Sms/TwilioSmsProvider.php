@@ -29,13 +29,17 @@ class TwilioSmsProvider implements SmsProviderInterface
         $this->from_number  = trim($from_number);
     }
 
-    public function send(string $to_e164, string $message): array
+    public function send(string $to_e164, string $message, string $callback_url = ''): array
     {
         if ($this->account_sid === '' || $this->auth_token === '' || $this->from_number === '') {
             return ['success' => false, 'error' => 'Twilio is not fully configured.'];
         }
 
         $url = 'https://api.twilio.com/2010-04-01/Accounts/' . rawurlencode($this->account_sid) . '/Messages.json';
+        $body = ['To' => $to_e164, 'From' => $this->from_number, 'Body' => $message];
+        if ($callback_url !== '') {
+            $body['StatusCallback'] = $callback_url;
+        }
 
         $response = wp_remote_post($url, [
             'timeout' => 15,
@@ -43,11 +47,7 @@ class TwilioSmsProvider implements SmsProviderInterface
                 'Content-Type'  => 'application/x-www-form-urlencoded; charset=utf-8',
                 'Authorization' => 'Basic ' . base64_encode($this->account_sid . ':' . $this->auth_token),
             ],
-            'body' => [
-                'To'   => $to_e164,
-                'From' => $this->from_number,
-                'Body' => $message,
-            ],
+            'body' => $body,
         ]);
 
         if (is_wp_error($response)) {
@@ -65,10 +65,17 @@ class TwilioSmsProvider implements SmsProviderInterface
             \AdorationScheduler\Core\Logger::error('[AdorationScheduler] Twilio send returned HTTP ' . $code . '.');
             return [
                 'success' => false,
+                'error_code' => (string)($json['code'] ?? ''),
                 'error'   => $message_from_twilio !== '' ? $message_from_twilio : ('Twilio returned HTTP ' . $code . '.'),
             ];
         }
 
-        return ['success' => true, 'error' => null];
+        return [
+            'success' => true,
+            'error' => null,
+            'sid' => (string)($json['sid'] ?? ''),
+            'status' => (string)($json['status'] ?? ''),
+            'error_code' => (string)($json['error_code'] ?? ''),
+        ];
     }
 }

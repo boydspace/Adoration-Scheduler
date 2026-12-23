@@ -77,6 +77,7 @@ final class SmsServiceTest extends AdorationTestCase
             'phone'               => '(555) 123-4567',
             'sms_reminder_opt_in' => true,
             'sms_consent_at'      => '2026-11-17 12:00:00',
+            'sms_consent_phone'   => '+15551234567',
             'sms_consent_version' => '2026-11-17-v1',
         ]);
 
@@ -119,6 +120,7 @@ final class SmsServiceTest extends AdorationTestCase
             'phone'               => 'not a phone number',
             'sms_reminder_opt_in' => true,
             'sms_consent_at'      => '2026-11-17 12:00:00',
+            'sms_consent_phone'   => '+15551234567',
             'sms_consent_version' => '2026-11-17-v1',
         ]);
 
@@ -141,9 +143,24 @@ final class SmsServiceTest extends AdorationTestCase
         $this->assertFalse($called);
     }
 
+    public function test_send_reminder_sms_skips_a_number_without_matching_consent(): void
+    {
+        $this->configure_sms();
+        Functions\expect('wp_remote_post')->never();
+
+        $this->assertTrue(SmsService::send_reminder_sms([
+            'phone' => '(555) 123-4568',
+            'sms_reminder_opt_in' => true,
+            'sms_consent_at' => '2026-11-17 12:00:00',
+            'sms_consent_version' => '2026-11-17-v1',
+            'sms_consent_phone' => '+15551234567',
+        ]));
+    }
+
     public function test_send_reminder_sms_sends_when_fully_cleared(): void
     {
         $this->configure_sms();
+        $this->sms_options['reminder_sms_body'] = 'Reminder: {schedule_title}, {slot_start} to {slot_end}. {slot_label}.';
         $this->stub_twilio_response(201);
 
         $captured = null;
@@ -158,15 +175,18 @@ final class SmsServiceTest extends AdorationTestCase
             'phone'               => '(555) 123-4567',
             'sms_reminder_opt_in' => true,
             'sms_consent_at'      => '2026-11-17 12:00:00',
+            'sms_consent_phone'   => '+15551234567',
             'sms_consent_version' => '2026-11-17-v1',
             'schedule_title'      => 'Weekly Adoration',
-            'slot_start'          => '10:00 AM',
+            'slot_start'          => '18:30:00',
+            'slot_end'            => '00:00:00',
+            'slot_label'          => '12:00–1:00 PM',
         ]);
 
         $this->assertTrue($ok);
         $this->assertNotNull($captured, 'Twilio should be contacted once every gate passes');
         $this->assertSame('+15551234567', $captured['body']['To']);
-        $this->assertSame('Test Parish: Reminder: Weekly Adoration at 10:00 AM. Reply STOP to unsubscribe.', $captured['body']['Body']);
+        $this->assertSame('Test Parish: Reminder: Weekly Adoration, 6:30 PM to 12:00 AM. 12:00 PM–1:00 PM. Reply STOP to unsubscribe.', $captured['body']['Body']);
     }
 
     public function test_send_reminder_sms_returns_false_on_provider_failure(): void
@@ -178,6 +198,7 @@ final class SmsServiceTest extends AdorationTestCase
             'phone'               => '(555) 123-4567',
             'sms_reminder_opt_in' => true,
             'sms_consent_at'      => '2026-11-17 12:00:00',
+            'sms_consent_phone'   => '+15551234567',
             'sms_consent_version' => '2026-11-17-v1',
         ]);
 

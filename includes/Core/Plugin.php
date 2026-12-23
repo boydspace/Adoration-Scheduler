@@ -972,6 +972,7 @@ class Plugin {
         if (class_exists($twilioWebhookClass) && method_exists($twilioWebhookClass, 'register')) {
             $twilioWebhookClass::register();
         }
+        \AdorationScheduler\Public\TwilioSmsStatusHandler::register();
 
         // ✅ Public "Request Access" submissions (privacy/approval gate)
         self::require_first_existing($includes_dir, [

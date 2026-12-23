@@ -14,7 +14,7 @@ class Installer {
      * Bump this whenever you change DB schema.
      * Keep it monotonic.
      */
-    public const DB_VERSION = '2026-11-17-01';
+    public const DB_VERSION = '2026-11-17-03';
 
     /**
      * Plugin capabilities (v1.0 guard rails).
@@ -410,6 +410,9 @@ class Installer {
         if (!self::table_exists($email_log_table)) {
             return false;
         }
+        if (!self::table_exists($wpdb->prefix . 'adoration_sms_log')) {
+            return false;
+        }
 
         // ✅ chapels must exist
         if (!self::table_exists($chapels_table)) {
@@ -477,6 +480,7 @@ class Installer {
         if (!self::column_exists($persons_table, 'email_reminder_opt_in')) return false;
         if (!self::column_exists($persons_table, 'sms_reminder_opt_in'))   return false;
         if (!self::column_exists($persons_table, 'sms_consent_at'))       return false;
+        if (!self::column_exists($persons_table, 'sms_consent_phone'))    return false;
         if (!self::column_exists($persons_table, 'sms_consent_version'))  return false;
         if (!self::column_exists($persons_table, 'sms_consent_source'))   return false;
         if (!self::column_exists($persons_table, 'sms_opt_out_at'))       return false;
@@ -773,6 +777,7 @@ class Installer {
             email_reminder_opt_in TINYINT(1) NOT NULL DEFAULT 1,
             sms_reminder_opt_in TINYINT(1) NOT NULL DEFAULT 0,
             sms_consent_at DATETIME NULL,
+            sms_consent_phone VARCHAR(16) NULL,
             sms_consent_version VARCHAR(50) NULL,
             sms_consent_source VARCHAR(50) NULL,
             sms_opt_out_at DATETIME NULL,
@@ -991,6 +996,20 @@ class Installer {
         dbDelta($sql_signups);
 
         dbDelta($sql_email_log);
+        $sms_log_table = $wpdb->prefix . 'adoration_sms_log';
+        dbDelta("CREATE TABLE {$sms_log_table} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            signup_id bigint(20) unsigned NOT NULL,
+            created_at datetime NOT NULL,
+            updated_at datetime NOT NULL,
+            status varchar(12) NOT NULL,
+            detail varchar(40) NOT NULL DEFAULT '',
+            message_sid varchar(34) NOT NULL DEFAULT '',
+            error_code varchar(12) NOT NULL DEFAULT '',
+            PRIMARY KEY  (id),
+            KEY status_id (status,id),
+            KEY created_at (created_at)
+        ) {$charset_collate};");
 
         dbDelta($sql_magic_links);
         dbDelta($sql_sessions);
@@ -1625,6 +1644,7 @@ class Installer {
             $alters[] = "ADD COLUMN sms_reminder_opt_in TINYINT(1) NOT NULL DEFAULT 0";
         }
         if (!isset($have['sms_consent_at']))      $alters[] = "ADD COLUMN sms_consent_at DATETIME NULL";
+        if (!isset($have['sms_consent_phone']))   $alters[] = "ADD COLUMN sms_consent_phone VARCHAR(16) NULL";
         if (!isset($have['sms_consent_version'])) $alters[] = "ADD COLUMN sms_consent_version VARCHAR(50) NULL";
         if (!isset($have['sms_consent_source']))  $alters[] = "ADD COLUMN sms_consent_source VARCHAR(50) NULL";
         if (!isset($have['sms_opt_out_at']))      $alters[] = "ADD COLUMN sms_opt_out_at DATETIME NULL";

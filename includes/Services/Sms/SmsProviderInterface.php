@@ -14,7 +14,7 @@ interface SmsProviderInterface
     /**
      * @param string $to_e164 Recipient phone number in E.164 format (e.g. "+15551234567").
      * @param string $message Plain-text message body.
-     * @return array{success: bool, error: string|null}
+     * @return array{success: bool, error: string|null, sid?: string, status?: string, error_code?: string}
      */
-    public function send(string $to_e164, string $message): array;
+    public function send(string $to_e164, string $message, string $callback_url = ''): array;
 }

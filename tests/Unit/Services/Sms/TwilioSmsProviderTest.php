@@ -94,6 +94,8 @@ final class TwilioSmsProviderTest extends AdorationTestCase
 
         $this->assertTrue($result['success']);
         $this->assertNull($result['error']);
+        $this->assertSame('SM123', $result['sid']);
+        $this->assertSame('queued', $result['status']);
     }
 
     public function test_send_posts_expected_request_shape(): void
@@ -109,12 +111,13 @@ final class TwilioSmsProviderTest extends AdorationTestCase
         Functions\when('wp_remote_retrieve_body')->justReturn('{}');
 
         $provider = new TwilioSmsProvider('AC123', 'secrettoken', '+15550001111');
-        $provider->send('+15559998888', 'Reminder: your hour is soon.');
+        $provider->send('+15559998888', 'Reminder: your hour is soon.', 'https://example.test/callback');
 
         $this->assertStringContainsString('/Accounts/AC123/Messages.json', $captured_url);
         $this->assertSame('+15559998888', $captured_args['body']['To']);
         $this->assertSame('+15550001111', $captured_args['body']['From']);
         $this->assertSame('Reminder: your hour is soon.', $captured_args['body']['Body']);
+        $this->assertSame('https://example.test/callback', $captured_args['body']['StatusCallback']);
         $this->assertSame('Basic ' . base64_encode('AC123:secrettoken'), $captured_args['headers']['Authorization']);
     }
 }

@@ -412,11 +412,12 @@ class SignupHandler {
             self::redirect_back('err', 'Could not save your contact info. Please double-check and try again.');
         }
 
-        if (isset($_POST['sms_consent']) && sanitize_text_field(wp_unslash($_POST['sms_consent'])) === '1') {
+        if (($_POST['sms_consent'] ?? '') === '1' && \AdorationScheduler\Admin\Pages\SmsSettingsPage::is_configured()) {
             $personsRepo->record_sms_consent(
                 $person_id,
                 SmsConsentService::DISCLOSURE_VERSION,
-                SmsConsentService::SOURCE_PUBLIC_SIGNUP
+                SmsConsentService::SOURCE_PUBLIC_SIGNUP,
+                \AdorationScheduler\Utils\PhoneNumberFormatter::to_e164($phone)
             );
         }
 

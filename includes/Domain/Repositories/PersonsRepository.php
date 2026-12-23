@@ -673,12 +673,13 @@ class PersonsRepository {
                 'substitute_opt_in' => 0,
                 'email_reminder_opt_in' => 1,
                 'sms_reminder_opt_in'   => 0,
+                'sms_consent_phone'    => null,
                 'reminder_lead_hours'   => 24,
                 'calendar_token'    => null,
                 'anonymized_at'     => gmdate('Y-m-d H:i:s'),
             ],
             ['id' => $person_id],
-            ['%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s'],
+            ['%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%s', '%d', '%s', '%s'],
             ['%d']
         );
 
@@ -806,24 +807,29 @@ class PersonsRepository {
         return \AdorationScheduler\Services\SmsConsentService::has_valid_consent($person);
     }
 
-    public function record_sms_consent(int $person_id, string $version, string $source): bool {
+    public function record_sms_consent(int $person_id, string $version, string $source, ?string $submitted_phone = null): bool {
         global $wpdb;
         if ($person_id <= 0 || $version === '' || $source === '') return false;
+        $person = $this->find($person_id);
+        $phone = \AdorationScheduler\Utils\PhoneNumberFormatter::to_e164((string)($person['phone'] ?? ''));
+        if ($phone === null || ($submitted_phone !== null && $submitted_phone !== $phone)) return false;
+        if ($this->is_sms_reminder_opt_in($person)) return true;
 
         $res = $wpdb->update(
             $this->table,
             [
                 'sms_reminder_opt_in' => 1,
                 'sms_consent_at'      => current_time('mysql', true),
+                'sms_consent_phone'   => $phone,
                 'sms_consent_version' => sanitize_key($version),
                 'sms_consent_source'  => sanitize_key($source),
                 'sms_opt_out_at'      => null,
             ],
-            ['id' => $person_id],
-            ['%d', '%s', '%s', '%s', null],
-            ['%d']
+            ['id' => $person_id, 'phone' => $person['phone']],
+            ['%d', '%s', '%s', '%s', '%s', '%s'],
+            ['%d', '%s']
         );
-        return $res !== false;
+        return $res === 1;
     }
 
     public function withdraw_sms_consent(int $person_id): bool {
@@ -851,8 +857,9 @@ class PersonsRepository {
             '(' . substr($national, 0, 3) . ') ' . substr($national, 3, 3) . '-' . substr($national, 6),
         ];
         $ids = (array)$wpdb->get_col($wpdb->prepare(
-            'SELECT id FROM %i WHERE phone IN (%s, %s, %s, %s, %s)',
+            'SELECT id FROM %i WHERE sms_reminder_opt_in = 1 AND (sms_consent_phone = %s OR phone IN (%s, %s, %s, %s, %s))',
             $this->table,
+            $phone_e164,
             ...$variants
         ));
         $updated = 0;
@@ -877,7 +884,7 @@ class PersonsRepository {
         return $hours;
     }
 
-    public function set_reminder_preferences(int $person_id, bool $email_opt_in, bool $sms_opt_in, int $lead_hours, string $consent_version = '', string $consent_source = ''): bool {
+    public function set_reminder_preferences(int $person_id, bool $email_opt_in, ?bool $sms_opt_in, int $lead_hours, string $consent_version = '', string $consent_source = ''): bool {
         global $wpdb;
 
         if ($person_id <= 0) return false;
@@ -895,6 +902,7 @@ class PersonsRepository {
             ['%d']
         );
         if ($res === false) return false;
+        if ($sms_opt_in === null) return true;
         return $sms_opt_in
             ? $this->record_sms_consent($person_id, $consent_version, $consent_source)
             : $this->withdraw_sms_consent($person_id);

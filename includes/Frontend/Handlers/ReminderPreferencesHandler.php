@@ -83,8 +83,11 @@ class ReminderPreferencesHandler
         $email_opt_in = isset($_POST['email_reminders']);
         $sms_control_present = isset($_POST['sms_available']);
         $sms_opt_in = $sms_control_present
-            ? isset($_POST['sms_consent'])
-            : (new PersonsRepository())->is_sms_reminder_opt_in($person);
+            ? (($_POST['sms_consent'] ?? '') === '1')
+            : null;
+        if ($sms_opt_in === true && !\AdorationScheduler\Admin\Pages\SmsSettingsPage::is_configured()) {
+            $sms_opt_in = null;
+        }
 
         $lead_hours = isset($_POST['reminder_lead_hours']) ? absint(wp_unslash($_POST['reminder_lead_hours'])) : 24;
 
@@ -104,7 +107,7 @@ class ReminderPreferencesHandler
      * isn't practical to run under PHPUnit (same rationale as
      * SignupCancellationService::cancel_signup()).
      */
-    public static function save_and_reschedule(int $person_id, bool $email_opt_in, bool $sms_opt_in, int $lead_hours): bool
+    public static function save_and_reschedule(int $person_id, bool $email_opt_in, ?bool $sms_opt_in, int $lead_hours): bool
     {
         // Server-side whitelist, not just trusting the client — falls
         // back to 24 (today's long-standing default) for anything else.

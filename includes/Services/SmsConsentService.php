@@ -16,7 +16,10 @@ class SmsConsentService
 
     public static function has_valid_consent(array $person): bool
     {
+        $phone = \AdorationScheduler\Utils\PhoneNumberFormatter::to_e164((string)($person['phone'] ?? ''));
         return !empty($person['sms_reminder_opt_in'])
+            && $phone !== null
+            && $phone === ($person['sms_consent_phone'] ?? null)
             && trim((string)($person['sms_consent_at'] ?? '')) !== ''
             && trim((string)($person['sms_consent_version'] ?? '')) !== '';
     }
