@@ -439,7 +439,7 @@ $get_slot_display = function(array $row) use (
     </div>
 </div>
 
-<script>
+<script data-adoration-init>
 (function() {
     const backdrop = document.getElementById('adoration-slot-modal-backdrop');
     const modal = document.getElementById('adoration-slot-modal');
@@ -498,7 +498,7 @@ $get_slot_display = function(array $row) use (
     closeBtn.addEventListener('click', function(e){ e.preventDefault(); closeModal(); });
     cancelBtn.addEventListener('click', function(e){ e.preventDefault(); closeModal(); });
 
-    document.addEventListener('keydown', function(ev) {
+    (document.getElementById('adoration-admin-view') || document).addEventListener('keydown', function(ev) {
         if (ev.key === 'Escape' && modal.style.display === 'block') {
             closeModal();
         }

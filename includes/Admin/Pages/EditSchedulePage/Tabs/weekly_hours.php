@@ -120,7 +120,7 @@ $format_time_ampm = function(string $time): string {
     </form>
 </div>
 
-<script>
+<script data-adoration-init>
 (function(){
     var fullDay = document.getElementById('qs_full_day');
     var customWrap = document.getElementById('qs_custom_hours');

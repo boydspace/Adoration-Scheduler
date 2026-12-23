@@ -502,7 +502,7 @@ $roster_nonce   = wp_create_nonce(RosterPrintService::ACTION . '_' . $schedule_i
     </div>
 </div>
 
-<script>
+<script data-adoration-init>
 (function() {
     const backdrop = document.getElementById('adoration-signup-modal-backdrop');
     const modal = document.getElementById('adoration-signup-modal');
@@ -663,7 +663,7 @@ $roster_nonce   = wp_create_nonce(RosterPrintService::ACTION . '_' . $schedule_i
     closeBtn.addEventListener('click', function(e){ e.preventDefault(); closeModal(); });
     cancelBtn.addEventListener('click', function(e){ e.preventDefault(); closeModal(); });
 
-    document.addEventListener('keydown', function(ev) {
+    (document.getElementById('adoration-admin-view') || document).addEventListener('keydown', function(ev) {
         if (ev.key === 'Escape' && modal.style.display === 'block') {
             closeModal();
         }
@@ -672,7 +672,7 @@ $roster_nonce   = wp_create_nonce(RosterPrintService::ACTION . '_' . $schedule_i
 </script>
 
 <!-- ✅ Inline resend handler (uses ajaxurl + AdminResendEmailAjaxService) -->
-<script>
+<script data-adoration-init>
 (function($){
     if (typeof ajaxurl === 'undefined') return;
 
@@ -720,7 +720,7 @@ $roster_nonce   = wp_create_nonce(RosterPrintService::ACTION . '_' . $schedule_i
         }
     }
 
-    $(document).on('click', '.as-inline-resend', function(e){
+    $(document).on('click.adorationView', '.as-inline-resend', function(e){
         e.preventDefault();
 
         var $btn = $(this);

@@ -281,7 +281,7 @@ class AddNewSchedulePage {
                     </button>
                 </p>
 
-                <script>
+                <script data-adoration-init>
                 (function(){
                     const maxEl = document.getElementById('default_max_adorers');
                     if (maxEl) {

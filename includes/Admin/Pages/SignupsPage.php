@@ -186,7 +186,7 @@ class SignupsPage {
 
         // ✅ Inline JS for opening + saving + resending from modal
         ?>
-        <script>
+        <script data-adoration-init>
         (function($){
 
             function asToast(message, type, sticky){
@@ -236,14 +236,14 @@ class SignupsPage {
             }
 
             // Click handler on "View/Edit"
-            $(document).on('click', 'a.as-signup-edit', function(e){
+            $(document).on('click.adorationView', 'a.as-signup-edit', function(e){
                 e.preventDefault();
                 var id = parseInt($(this).data('signupId'), 10) || 0;
                 if(id > 0) openSignupModal(id);
             });
 
             // Save handler inside modal
-            $(document).on('submit', '#as-signup-edit-form', function(e){
+            $(document).on('submit.adorationView', '#as-signup-edit-form', function(e){
                 e.preventDefault();
 
                 var $form = $(this);
@@ -274,7 +274,7 @@ class SignupsPage {
             });
 
             // Resend handler (buttons inside modal)
-            $(document).on('click', '.as-resend-email', function(e){
+            $(document).on('click.adorationView', '.as-resend-email', function(e){
                 e.preventDefault();
 
                 var $btn = $(this);

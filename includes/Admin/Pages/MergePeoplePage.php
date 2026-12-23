@@ -152,7 +152,7 @@ class MergePeoplePage {
             </div>
         </div>
 
-        <script>
+        <script data-adoration-init>
         (function(){
             const ajaxUrl       = <?php echo wp_json_encode($ajax_url); ?>;
             const nonce         = <?php echo wp_json_encode($nonce); ?>;
@@ -420,7 +420,7 @@ class MergePeoplePage {
                 return confirm('Merge these two people? This moves signups and may delete the source person. This cannot be undone.');
             };
 
-            document.addEventListener('click', function(e){
+            (document.getElementById('adoration-admin-view') || document).addEventListener('click', function(e){
                 const fromWrap = els.from.input.closest('.as-combo');
                 const toWrap   = els.to.input.closest('.as-combo');
 

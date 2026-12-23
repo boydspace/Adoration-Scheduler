@@ -291,7 +291,7 @@ $today_ymd = current_time('Y-m-d');
     <?php endif; ?>
 <?php endif; ?>
 
-<script>
+<script data-adoration-init>
 (function(){
     document.querySelectorAll('.as-toggle-sub').forEach(function(btn){
         btn.addEventListener('click', function(){

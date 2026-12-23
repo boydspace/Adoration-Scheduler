@@ -372,7 +372,7 @@ class EmailLogPage
             echo '</form>';
 
             // JS: select all checkboxes
-            echo '<script>
+            echo '<script data-adoration-init>
                 (function(){
                     var cb = document.getElementById("cb-select-all-1");
                     if (!cb) return;

@@ -331,6 +331,32 @@ class Menu {
         // tab.) Hiding the <li> visually via CSS instead leaves $submenu
         // fully intact, so routing/capability checks never change.
         add_action('admin_head', [__CLASS__, 'print_hidden_submenu_css']);
+        add_action('admin_enqueue_scripts', [__CLASS__, 'navigation_assets']);
+    }
+
+    /** Keep WordPress routing and capability checks on every navigation. */
+    public static function navigation_assets($hook): void {
+        global $plugin_page;
+        if (!is_string($plugin_page) || strpos($plugin_page, 'adoration_scheduler_') !== 0
+            || !is_string($hook) || substr($hook, -strlen($plugin_page)) !== $plugin_page) return;
+
+        add_action($hook, static function () {
+            echo '<div id="adoration-admin-view">';
+        }, 1);
+        add_action($hook, static function () {
+            echo '</div>';
+        }, PHP_INT_MAX);
+
+        $deps = ['jquery', 'thickbox'];
+        wp_enqueue_style('thickbox');
+        if (current_user_can(self::CAP_MANAGE_SETTINGS)) {
+            wp_enqueue_editor();
+            wp_enqueue_media();
+            $deps[] = 'jquery-ui-sortable';
+        }
+        $file = dirname(__DIR__, 2) . '/assets/admin-navigation.js';
+        wp_enqueue_script('adoration-admin-navigation', plugins_url('assets/admin-navigation.js', dirname(__DIR__, 2) . '/adoration-scheduler.php'), $deps, filemtime($file), true);
+        wp_add_inline_style('common', '#adoration-admin-view[aria-busy="true"]{opacity:.65;cursor:progress}');
     }
 
     /**
@@ -526,19 +552,11 @@ class Menu {
      * Uses currentColor so WP applies the correct menu icon color automatically.
      */
     private static function menu_icon_monstrance_data_uri(): string {
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-            . '<g fill="currentColor">'
-            . '<rect x="31" y="2" width="2" height="10"/>'
-            . '<rect x="31" y="52" width="2" height="10"/>'
-            . '<rect x="2" y="31" width="10" height="2"/>'
-            . '<rect x="52" y="31" width="10" height="2"/>'
-            . '<rect x="10" y="10" width="2" height="10" transform="rotate(-45 11 15)"/>'
-            . '<rect x="52" y="10" width="2" height="10" transform="rotate(45 53 15)"/>'
-            . '<rect x="10" y="44" width="2" height="10" transform="rotate(45 11 49)"/>'
-            . '<rect x="52" y="44" width="2" height="10" transform="rotate(-45 53 49)"/>'
-            . '<circle cx="32" cy="32" r="14"/>'
-            . '<circle cx="32" cy="32" r="6" fill="#fff"/>'
-            . '</g>'
+        // White strokes keep the host, rays and stand legible at sidebar size.
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill=\'none\' stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'
+            . '<circle cx="20" cy="16" r="8"/>'
+            . '<path d="M20 2v3M6 16h3m22 0h3M10 6l2.3 2.3M30 6l-2.3 2.3M10 26l2.3-2.3M30 26l-2.3-2.3"/>'
+            . '<path d="M20 12v8m-3-5h6M20 24v7m-3-3h6m-3 3-8 6h16l-8-6Z"/>'
             . '</svg>';
 
         return 'data:image/svg+xml;base64,' . base64_encode($svg);

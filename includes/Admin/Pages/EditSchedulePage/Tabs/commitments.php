@@ -254,7 +254,7 @@ foreach ($weekday_slot_starts as $opts) {
         </p>
     </form>
 
-    <script>
+    <script data-adoration-init>
     (function(){
         var daySel = document.getElementById('cd_day');
         var rows = document.querySelectorAll('.cd_hour_row');
@@ -274,7 +274,7 @@ foreach ($weekday_slot_starts as $opts) {
             daySel.addEventListener('change', showRowsForDay);
         }
 
-        document.addEventListener('change', function(e){
+        (document.getElementById('adoration-admin-view') || document).addEventListener('change', function(e){
             if (e.target && e.target.classList && e.target.classList.contains('cd_hour_radio')) {
                 var parts = e.target.value.split('|');
                 startInput.value = parts[0] || '';

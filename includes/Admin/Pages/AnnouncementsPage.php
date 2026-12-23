@@ -196,17 +196,7 @@ class AnnouncementsPage {
         echo '</tbody></table>';
         echo '<p class="description" style="margin-top:8px;">' . esc_html__('Drag the ☰ handle to reorder — the new order is saved automatically.', 'adoration-scheduler') . '</p>';
 
-        // ✅ FIX (2026-07-19): this used to be a raw <script> tag echoed
-        // right here in the page body — which runs at that exact point in
-        // the HTML stream, BEFORE WordPress prints the enqueued
-        // jquery-ui-sortable script (and its jquery-ui-core/jquery
-        // dependencies) down in the admin footer. So $.fn.sortable didn't
-        // exist yet, the "if (!$.fn.sortable) return;" guard silently
-        // bailed, and dragging fell back to the browser's native text
-        // selection — exactly what Andy saw. wp_add_inline_script() prints
-        // this JS immediately after jquery-ui-sortable's OWN script tag,
-        // wherever WordPress decides to place that (header or footer),
-        // guaranteeing correct load order regardless.
+        // Wait for sortable on a full load and reinitialize it after tab navigation.
         $inline_js = '
 jQuery(function($) {
     if (!$.fn.sortable) return;
@@ -243,7 +233,7 @@ jQuery(function($) {
 });
 ';
 
-        wp_add_inline_script('jquery-ui-sortable', $inline_js);
+        echo '<script data-adoration-init>' . $inline_js . '</script>';
     }
 
     private function render_edit_form(int $id): void {
@@ -322,7 +312,7 @@ jQuery(function($) {
 
         echo '</form>';
         ?>
-        <script>
+        <script data-adoration-init>
         (function() {
             var frame = null;
             var chooseBtn = document.getElementById('announcement_image_choose');

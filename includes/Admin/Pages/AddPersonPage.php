@@ -152,7 +152,7 @@ class AddPersonPage {
             </form>
         </div>
 
-        <script>
+        <script data-adoration-init>
         (function(){
             function digitsOnly(s){ return (s || '').replace(/\D+/g, ''); }
 
@@ -184,7 +184,7 @@ class AddPersonPage {
                 return formatted.length;
             }
 
-            document.addEventListener('DOMContentLoaded', function(){
+            (function(){
                 var el = document.getElementById('phone');
                 if (!el) return;
 
@@ -216,7 +216,7 @@ class AddPersonPage {
                     if (d.length > 10) d = d.slice(0,10);
                     el.value = formatDigitsProgressive(d);
                 });
-            });
+            })();
         })();
         </script>
         <?php

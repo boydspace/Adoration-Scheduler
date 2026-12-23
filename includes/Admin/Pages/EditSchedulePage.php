@@ -65,7 +65,7 @@ class EditSchedulePage {
         if (!is_string($payload) || $payload === '') return;
 
         ?>
-        <script>
+        <script data-adoration-init>
         (function(){
             var toasts = <?php echo $payload; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $payload is JSON from wp_json_encode(); HTML-escaping it here would corrupt the JSON for JS. ?>;
 
