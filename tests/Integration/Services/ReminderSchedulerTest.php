@@ -56,6 +56,32 @@ class ReminderSchedulerTest extends AdorationIntegrationTestCase
         $this->assertSame($expected_slot_ts - DAY_IN_SECONDS, (int)$scheduled_ts);
     }
 
+    public function test_manual_sms_does_not_send_email_or_consume_the_pending_action(): void
+    {
+        [$signup_id] = $this->make_far_future_signup();
+        (new ReminderScheduler())->schedule_24h($signup_id);
+        $before = as_next_scheduled_action(ReminderScheduler::CRON_HOOK, [$signup_id], self::AS_GROUP);
+        $this->assertNotFalse($before);
+
+        $mail_count = 0;
+        $capture_mail = static function () use (&$mail_count) {
+            $mail_count++;
+            return true;
+        };
+        add_filter('pre_wp_mail', $capture_mail);
+        try {
+            $this->assertSame('sms_not_configured', ReminderScheduler::send_sms_now($signup_id));
+        } finally {
+            remove_filter('pre_wp_mail', $capture_mail);
+        }
+
+        $this->assertSame(0, $mail_count);
+        $this->assertSame($before, as_next_scheduled_action(ReminderScheduler::CRON_HOOK, [$signup_id], self::AS_GROUP));
+        $log = new \AdorationScheduler\Domain\Repositories\SmsLogRepository();
+        $rows = array_column($log->recent('skipped'), null, 'signup_id');
+        $this->assertSame('sms_not_configured', $rows[$signup_id]['detail']);
+    }
+
     public function test_schedule_24h_uses_a_custom_lead_time(): void
     {
         [$signup_id, , $expected_slot_ts] = $this->make_far_future_signup(6);

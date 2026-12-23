@@ -34,11 +34,17 @@ class SmsService
      */
     public static function send_reminder_sms(array $args): bool
     {
+        return self::dispatch_reminder_sms($args) !== 'failed';
+    }
+
+    /** Immediate outcome only; delivery is recorded separately by Twilio. */
+    public static function dispatch_reminder_sms(array $args): string
+    {
         $signup_id = (int)($args['signup_id'] ?? 0);
         $log = $signup_id > 0 ? new SmsLogRepository() : null;
         if (!SmsSettingsPage::is_configured()) {
             $log?->create($signup_id, 'skipped', 'sms_not_configured');
-            return true;
+            return 'sms_not_configured';
         }
 
         // ✅ Per-person opt-in (2026-07-21): the parish-level switch above
@@ -49,12 +55,12 @@ class SmsService
         $to_e164 = PhoneNumberFormatter::to_e164((string)($args['phone'] ?? ''));
         if ($to_e164 === null) {
             $log?->create($signup_id, 'skipped', 'no_valid_phone');
-            return true;
+            return 'no_valid_phone';
         }
 
         if (!SmsConsentService::has_valid_consent($args)) {
             $log?->create($signup_id, 'skipped', 'no_valid_consent');
-            return true;
+            return 'no_valid_consent';
         }
 
         $template = (string) SmsSettingsPage::get_options()['reminder_sms_body'];
@@ -87,10 +93,10 @@ class SmsService
 
         if (empty($result['success'])) {
             \AdorationScheduler\Core\Logger::error('[AdorationScheduler] SMS reminder failed: ' . (string)($result['error'] ?? 'unknown'));
-            return false;
+            return 'failed';
         }
 
-        return true;
+        return $status === 'failed' ? 'failed' : 'accepted';
     }
 
     /**

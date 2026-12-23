@@ -193,6 +193,14 @@ class ReminderScheduler {
     }
 
     public static function send_reminder(int $signup_id): void {
+        self::dispatch_signup_reminder($signup_id, false);
+    }
+
+    public static function send_sms_now(int $signup_id): string {
+        return self::dispatch_signup_reminder($signup_id, true);
+    }
+
+    private static function dispatch_signup_reminder(int $signup_id, bool $sms_only): string {
         $signup_id = (int)$signup_id;
 
         $signups   = new SignupsRepository();
@@ -203,7 +211,7 @@ class ReminderScheduler {
         $signup = $signups->find($signup_id);
 
         // If it was cancelled/deleted since scheduling, do nothing
-        if (!$signup || ($signup['status'] ?? '') !== 'confirmed') return;
+        if (!$signup || ($signup['status'] ?? '') !== 'confirmed') return 'invalid_signup';
 
         $person_id   = (int)($signup['person_id'] ?? 0);
         $slot_id     = (int)($signup['slot_id'] ?? 0);
@@ -214,7 +222,7 @@ class ReminderScheduler {
         $sched  = $schedule_id > 0 ? $schedules->find($schedule_id) : null;
 
         $to = trim((string)($person['email'] ?? $signup['email'] ?? ''));
-        if ($to === '' || !is_email($to)) return;
+        if (!$sms_only && ($to === '' || !is_email($to))) return 'invalid_signup';
 
         $first = trim((string)($person['first_name'] ?? $person['first'] ?? ''));
         $last  = trim((string)($person['last_name'] ?? $person['last'] ?? ''));
@@ -232,6 +240,11 @@ class ReminderScheduler {
         $date  = trim((string)($slot['date'] ?? $signup['date'] ?? ''));
         $start = trim((string)($slot['start_time'] ?? $slot['start'] ?? ''));
         $end   = trim((string)($slot['end_time'] ?? $slot['end'] ?? ''));
+        if ($sms_only && (!$slot || !$sched || (int)($slot['is_active'] ?? 0) !== 1
+            || (int)($signup['is_active'] ?? 0) !== 1 || ($sched['status'] ?? '') !== 'active'
+            || (self::parse_local_datetime_to_timestamp($date, $start) ?? 0) <= time())) {
+            return 'invalid_signup';
+        }
 
         $slot_label = trim($date . ' ' . $start);
         if ($end !== '') $slot_label .= '–' . $end;
@@ -285,7 +298,9 @@ class ReminderScheduler {
             'signup_id'      => $signup_id, // deterministic dedupe
         ];
 
-        NotificationService::send_reminder_24h($reminder_args);
+        if (!$sms_only) {
+            NotificationService::send_reminder_24h($reminder_args);
+        }
 
         // ✅ SMS reminders (Twilio): best-effort, mirrors the email call
         // above — never lets an SMS failure affect the (already-sent)
@@ -293,10 +308,11 @@ class ReminderScheduler {
         // person has no usable phone number (see SmsService::send_reminder_sms()).
         try {
             if (class_exists(SmsService::class)) {
-                SmsService::send_reminder_sms($reminder_args);
+                return SmsService::dispatch_reminder_sms($reminder_args);
             }
         } catch (\Throwable $e) {
             \AdorationScheduler\Core\Logger::error('[AdorationScheduler] SMS reminder threw for signup_id=' . $signup_id . ': ' . $e->getMessage());
         }
+        return 'failed';
     }
 }

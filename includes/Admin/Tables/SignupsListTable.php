@@ -105,6 +105,19 @@ class SignupsListTable extends \WP_List_Table {
 
         // Only show cancel/delete links to users with permission
         if ($this->can_manage_signups() && $signup_id > 0) {
+            if (($item['status'] ?? '') === 'confirmed') {
+                $actions['send_sms_now'] = RowActionForm::button(
+                    __('Send SMS Reminder Now', 'adoration-scheduler'),
+                    [
+                        'action' => 'adoration_admin_send_sms_now',
+                        'signup_id' => $signup_id,
+                        'return' => admin_url('admin.php?page=adoration_scheduler_signups'),
+                        '_wpnonce' => wp_create_nonce('adoration_admin_send_sms_now_' . $signup_id),
+                    ],
+                    '',
+                    __('Send a real SMS reminder to this volunteer now? Their scheduled reminder will remain in place.', 'adoration-scheduler')
+                );
+            }
 
             // ✅ Cancel action (POST to admin-post.php) — matches AdminSignupActionsService
             if (strtolower((string)($item['status'] ?? '')) !== 'cancelled') {

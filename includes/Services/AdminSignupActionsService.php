@@ -36,6 +36,7 @@ class AdminSignupActionsService
         add_action('admin_post_adoration_admin_delete_signup',  [__CLASS__, 'handle_delete']);
         add_action('admin_post_adoration_admin_resend_confirm', [__CLASS__, 'handle_resend_confirm']);
         add_action('admin_post_adoration_admin_send_reminder',  [__CLASS__, 'handle_send_reminder']);
+        add_action('admin_post_adoration_admin_send_sms_now', [__CLASS__, 'handle_send_sms_now']);
     }
 
     public static function handle_cancel(): void
@@ -156,6 +157,35 @@ class AdminSignupActionsService
         }
 
         wp_safe_redirect(self::add_toast($return, 'success', 'Confirmation sent (if configured).'));
+        exit;
+    }
+
+    public static function handle_send_sms_now(): void
+    {
+        self::require_admin_cap(self::CAP_MANAGE_SIGNUPS);
+        $signup_id = absint($_POST['signup_id'] ?? 0);
+        check_admin_referer('adoration_admin_send_sms_now_' . $signup_id);
+        $return = self::get_return_url();
+        $cooldown = 'as_manual_sms_' . $signup_id;
+        if (get_transient($cooldown) || !self::rate_limit_ok('send_sms_now', $signup_id)) {
+            wp_safe_redirect(self::add_toast($return, 'error', __('Please wait before sending another SMS reminder for this signup.', 'adoration-scheduler')));
+            exit;
+        }
+        set_transient($cooldown, 1, MINUTE_IN_SECONDS);
+        try {
+            $result = ReminderScheduler::send_sms_now($signup_id);
+        } catch (\Throwable $e) {
+            $result = 'failed';
+        }
+        $messages = [
+            'accepted' => __('Twilio accepted the SMS. Check the SMS Delivery Log for delivery status.', 'adoration-scheduler'),
+            'invalid_signup' => __('Choose a confirmed, upcoming signup on an active schedule.', 'adoration-scheduler'),
+            'sms_not_configured' => __('SMS reminders are disabled or not configured.', 'adoration-scheduler'),
+            'no_valid_phone' => __('SMS skipped: the volunteer has no valid phone number.', 'adoration-scheduler'),
+            'no_valid_consent' => __('SMS skipped: the volunteer has not opted in for this phone number.', 'adoration-scheduler'),
+            'failed' => __('Could not send the SMS. Check the SMS Delivery Log for details.', 'adoration-scheduler'),
+        ];
+        wp_safe_redirect(self::add_toast($return, $result === 'accepted' ? 'success' : 'error', $messages[$result] ?? $messages['failed']));
         exit;
     }
 
