@@ -11,7 +11,9 @@
 /tests                          export-ignore
 /.github                        export-ignore
 /docs                            export-ignore
-/images                         export-ignore
+/images/*                       export-ignore
+/images/adoration-scheduler-icon.png -export-ignore
+/images/adoration-scheduler-logo.png -export-ignore
 /phpunit.xml.dist                export-ignore
 /phpunit-integration.xml.dist   export-ignore
 /composer.json                   export-ignore
