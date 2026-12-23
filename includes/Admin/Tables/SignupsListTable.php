@@ -304,6 +304,8 @@ class SignupsListTable extends \WP_List_Table {
         // Sorting uses an identifier placeholder and parameterized direction.
         $items_prepared = $wpdb->prepare(
             "
+            SELECT signup_rows.*
+            FROM (
             SELECT
                 su.id,
                 su.status,
@@ -313,12 +315,12 @@ class SignupsListTable extends \WP_List_Table {
                 p.email AS email,
                 sc.name AS schedule,
                 CASE
-                    WHEN sl.start_at IS NOT NULL AND sl.start_at <> '0000-00-00 00:00:00'
+                    WHEN sl.start_at IS NOT NULL AND CAST(sl.start_at AS CHAR) <> '0000-00-00 00:00:00'
                         THEN DATE_FORMAT(sl.start_at, '%%Y-%%m-%%d %%H:%%i')
                     ELSE CONCAT(sl.date, ' ', LEFT(sl.start_time,5))
                 END AS slot_label,
                 CASE
-                    WHEN sl.start_at IS NOT NULL AND sl.start_at <> '0000-00-00 00:00:00'
+                    WHEN sl.start_at IS NOT NULL AND CAST(sl.start_at AS CHAR) <> '0000-00-00 00:00:00'
                         THEN sl.start_at
                     ELSE CONCAT(sl.date, ' ', sl.start_time)
                 END AS slot_sort
@@ -329,9 +331,11 @@ class SignupsListTable extends \WP_List_Table {
             WHERE (%s = '' OR (p.email LIKE %s OR p.first_name LIKE %s OR p.last_name LIKE %s OR sc.name LIKE %s))
               AND (%s = '' OR su.status = %s)
               AND (%d = 0 OR su.schedule_id = %d)
+            ) AS signup_rows
             ORDER BY
               CASE WHEN %s = 'ASC' THEN %i END ASC,
-              CASE WHEN %s = 'DESC' THEN %i END DESC
+              CASE WHEN %s = 'DESC' THEN %i END DESC,
+              signup_rows.id DESC
             LIMIT %d OFFSET %d
         ",
             $t_signups, $t_persons, $t_schedules, $t_slots,

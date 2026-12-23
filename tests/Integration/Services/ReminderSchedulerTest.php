@@ -82,6 +82,26 @@ class ReminderSchedulerTest extends AdorationIntegrationTestCase
         $this->assertSame('sms_not_configured', $rows[$signup_id]['detail']);
     }
 
+    public function test_admin_signups_table_lists_and_sorts_confirmed_rows(): void
+    {
+        global $wpdb;
+        [$signup_id] = $this->make_far_future_signup();
+        $request = $_REQUEST;
+        set_current_screen('dashboard');
+        try {
+            foreach (['created_at', 'person', 'slot'] as $sort) {
+                $_REQUEST = ['status' => 'confirmed', 'orderby' => $sort];
+                $table = new \AdorationScheduler\Admin\Tables\SignupsListTable();
+                $table->prepare_items();
+                $this->assertSame('', $wpdb->last_error);
+                $this->assertContains($signup_id, array_map('intval', array_column($table->items, 'id')));
+            }
+        } finally {
+            $_REQUEST = $request;
+            set_current_screen('front');
+        }
+    }
+
     public function test_schedule_24h_uses_a_custom_lead_time(): void
     {
         [$signup_id, , $expected_slot_ts] = $this->make_far_future_signup(6);
