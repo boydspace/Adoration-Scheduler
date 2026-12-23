@@ -838,9 +838,9 @@ class PersonsRepository {
         return $wpdb->update(
             $this->table,
             ['sms_reminder_opt_in' => 0, 'sms_opt_out_at' => current_time('mysql', true)],
-            ['id' => $person_id],
+            ['id' => $person_id, 'sms_reminder_opt_in' => 1],
             ['%d', '%s'],
-            ['%d']
+            ['%d', '%d']
         ) !== false;
     }
 

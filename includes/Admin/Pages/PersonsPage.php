@@ -311,6 +311,8 @@ class PersonsPage {
                     </tbody>
                 </table>
 
+                <?php PersonSmsConsentPanel::render($person); ?>
+
                 <div class="postbox" style="margin-top:16px; max-width: 980px;">
                     <div class="postbox-header">
                         <h2 class="hndle"><?php echo esc_html__('Adoration Signups', 'adoration-scheduler'); ?></h2>

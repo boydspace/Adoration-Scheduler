@@ -3,7 +3,7 @@
  * Plugin Name: Adoration Scheduler
  * Plugin URI: https://fatherboyd.com/adoration-scheduler
  * Description: A scheduling system for Eucharistic Adoration.
- * Version: 1.0.23
+ * Version: 1.0.24
  * Update URI: https://github.com/boydspace/Adoration-Scheduler
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
@@ -20,7 +20,7 @@ require_once __DIR__ . '/github-updates.php';
 
 // Useful constants
 if ( ! defined('ADORATION_SCHEDULER_VERSION') ) {
-    define('ADORATION_SCHEDULER_VERSION', '1.0.23');
+    define('ADORATION_SCHEDULER_VERSION', '1.0.24');
 }
 if ( ! defined('ADORATION_SCHEDULER_FILE') ) {
     define('ADORATION_SCHEDULER_FILE', __FILE__);
