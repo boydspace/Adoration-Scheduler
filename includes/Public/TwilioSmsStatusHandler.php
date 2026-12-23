@@ -3,6 +3,7 @@ namespace AdorationScheduler\Public;
 
 use AdorationScheduler\Admin\Pages\SmsSettingsPage;
 use AdorationScheduler\Domain\Repositories\SmsLogRepository;
+use AdorationScheduler\Services\SmsWebhookHealth;
 
 if (!defined('ABSPATH')) exit;
 
@@ -35,17 +36,23 @@ final class TwilioSmsStatusHandler
             exit;
         }
 
+        status_header(self::process_verified_update($id, $params) ? 200 : 503);
+        exit;
+    }
+
+    /** Called only after the incoming request has been verified. */
+    public static function process_verified_update(int $id, array $params): bool
+    {
         $sid = $params['MessageSid'] ?? '';
         $detail = $params['MessageStatus'] ?? '';
         $error = $params['ErrorCode'] ?? '';
         $status = is_string($detail) ? SmsLogRepository::classify($detail) : null;
         if (is_string($sid) && SmsLogRepository::valid_sid($sid) && $status !== null) {
-            if (!(new SmsLogRepository())->update_status($id, $sid, $status, $detail, is_string($error) ? $error : '')) {
-                status_header(503);
-                exit;
-            }
+            $changed = (new SmsLogRepository())->update_status($id, $sid, $status, $detail, is_string($error) ? $error : '');
+            SmsWebhookHealth::record('delivery', $changed === false ? 'error' : ($changed > 0 ? 'updated' : 'unchanged'));
+            return $changed !== false;
         }
-        status_header(200);
-        exit;
+        SmsWebhookHealth::record('delivery', 'ignored');
+        return true;
     }
 }

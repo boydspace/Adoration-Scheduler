@@ -36,7 +36,7 @@ final class SmsLogRepository
     }
 
     /** Atomic guard: racing API responses and callbacks cannot downgrade a final result. */
-    public function update_status(int $id, string $sid, string $status, string $detail, string $error = ''): bool
+    public function update_status(int $id, string $sid, string $status, string $detail, string $error = ''): int|false
     {
         global $wpdb;
         if ($id <= 0 || ($sid !== '' && !self::valid_sid($sid))) return false;
@@ -48,7 +48,7 @@ final class SmsLogRepository
                AND (status IN ('pending', 'accepted') OR (status = 'failed' AND message_sid = '' AND %s <> ''))",
             $wpdb->prefix . 'adoration_sms_log', $sid, $status, $detail, $error,
             current_time('mysql', true), $id, $sid, $sid
-        )) !== false;
+        ));
     }
 
     public function recent(string $status = '', int $before = 0, int $signup_id = 0): array

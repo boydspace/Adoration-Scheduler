@@ -321,6 +321,50 @@ class SmsSettingsPage {
         exit;
     }
 
+    private static function render_webhook_health(): void {
+        $checks = [
+            'delivery' => [
+                'label' => __('Delivery updates', 'adoration-scheduler'),
+                'updated' => __('Updated an SMS Delivery Log entry.', 'adoration-scheduler'),
+                'unchanged' => __('No log entry changed. The update may be a duplicate, out of order, or for a missing entry.', 'adoration-scheduler'),
+                'ignored' => __('The update did not contain a supported status and valid message ID.', 'adoration-scheduler'),
+                'error' => __('WordPress could not update the delivery log.', 'adoration-scheduler'),
+            ],
+            'stop' => [
+                'label' => __('STOP requests', 'adoration-scheduler'),
+                'withdrawn' => __('Disabled SMS reminders for a matching opt-in.', 'adoration-scheduler'),
+                'unmatched' => __('No matching active opt-in was found. The sender may already be opted out.', 'adoration-scheduler'),
+                'ignored' => __('The STOP request did not include a usable sender number.', 'adoration-scheduler'),
+                'error' => __('WordPress could not save the opt-out.', 'adoration-scheduler'),
+            ],
+        ];
+        ?>
+        <h2><?php esc_html_e('SMS Setup Health', 'adoration-scheduler'); ?></h2>
+        <p><?php esc_html_e('Shows the last verified request received from Twilio for each check. No recent activity alone does not mean a webhook is broken.', 'adoration-scheduler'); ?></p>
+        <table class="widefat striped">
+            <thead><tr>
+                <th scope="col"><?php esc_html_e('Check', 'adoration-scheduler'); ?></th>
+                <th scope="col"><?php esc_html_e('Last verified request (site time)', 'adoration-scheduler'); ?></th>
+                <th scope="col"><?php esc_html_e('Result', 'adoration-scheduler'); ?></th>
+            </tr></thead>
+            <tbody>
+            <?php foreach ($checks as $kind => $labels):
+                $entry = \AdorationScheduler\Services\SmsWebhookHealth::latest($kind);
+                $at = (int)($entry['at'] ?? 0);
+                ?>
+                <tr>
+                    <th scope="row"><?php echo esc_html($labels['label']); ?></th>
+                    <td><?php echo esc_html($at > 0 ? wp_date(get_option('date_format') . ' ' . get_option('time_format'), $at) : __('Not seen yet', 'adoration-scheduler')); ?></td>
+                    <td><?php echo esc_html($labels[$entry['outcome'] ?? ''] ?? '—'); ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <p><?php esc_html_e('To test delivery, send a real reminder to your own opted-in signup using Send SMS Reminder Now. The Send Test SMS form below does not request delivery updates. Reload this page afterward.', 'adoration-scheduler'); ?></p>
+        <p><?php esc_html_e('To test STOP, reply STOP from your own test phone. This unsubscribes that number, so use a number you are prepared to opt out.', 'adoration-scheduler'); ?></p>
+        <?php
+    }
+
     public static function render(): void {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only post-redirect notices; settings and test actions verify nonces.
         if (!current_user_can('manage_options')) {
@@ -355,6 +399,8 @@ class SmsSettingsPage {
                 ?>
             </form>
 
+            <hr>
+            <?php self::render_webhook_health(); ?>
             <hr>
             <h2><?php esc_html_e('Send Test SMS', 'adoration-scheduler'); ?></h2>
             <p class="description"><?php esc_html_e('Sends a short test message using the settings currently saved above.', 'adoration-scheduler'); ?></p>

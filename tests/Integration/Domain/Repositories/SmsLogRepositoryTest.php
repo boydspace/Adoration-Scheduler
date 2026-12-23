@@ -30,8 +30,8 @@ final class SmsLogRepositoryTest extends AdorationIntegrationTestCase
         $id = $repo->create(123, 'pending');
         $sid = 'SM' . str_repeat('a', 32);
         $this->assertGreaterThan(0, $id);
-        $this->assertTrue($repo->update_status($id, $sid, 'delivered', 'delivered'));
-        $this->assertTrue($repo->update_status($id, $sid, 'accepted', 'queued'));
+        $this->assertSame(1, $repo->update_status($id, $sid, 'delivered', 'delivered'));
+        $this->assertSame(0, $repo->update_status($id, $sid, 'accepted', 'queued'));
         $rows = array_column($repo->recent('delivered'), null, 'id');
         $this->assertSame('delivered', $rows[$id]['detail']);
         $this->assertSame($sid, $rows[$id]['message_sid']);

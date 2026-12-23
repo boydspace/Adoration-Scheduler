@@ -844,7 +844,7 @@ class PersonsRepository {
         ) !== false;
     }
 
-    public function withdraw_sms_consent_by_phone(string $phone_e164): int {
+    public function withdraw_sms_consent_by_phone(string $phone_e164): int|false {
         global $wpdb;
         $digits = preg_replace('/\D+/', '', $phone_e164);
         if ($digits === null || strlen($digits) !== 11 || $digits[0] !== '1') return 0;
@@ -856,17 +856,14 @@ class PersonsRepository {
             substr($national, 0, 3) . '-' . substr($national, 3, 3) . '-' . substr($national, 6),
             '(' . substr($national, 0, 3) . ') ' . substr($national, 3, 3) . '-' . substr($national, 6),
         ];
-        $ids = (array)$wpdb->get_col($wpdb->prepare(
-            'SELECT id FROM %i WHERE sms_reminder_opt_in = 1 AND (sms_consent_phone = %s OR phone IN (%s, %s, %s, %s, %s))',
+        return $wpdb->query($wpdb->prepare(
+            'UPDATE %i SET sms_reminder_opt_in = 0, sms_opt_out_at = %s
+             WHERE sms_reminder_opt_in = 1 AND (sms_consent_phone = %s OR (sms_consent_phone IS NULL AND phone IN (%s, %s, %s, %s, %s)))',
             $this->table,
+            current_time('mysql', true),
             $phone_e164,
             ...$variants
         ));
-        $updated = 0;
-        foreach ($ids as $id) {
-            if ($this->withdraw_sms_consent((int)$id)) $updated++;
-        }
-        return $updated;
     }
 
     /**
