@@ -4,7 +4,7 @@ Tags: adoration, eucharistic adoration, scheduling, church, parish
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 1.0.18
+Stable tag: 1.0.19
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,11 @@ Cloudflare Terms of Service: https://www.cloudflare.com/website-terms/
 Cloudflare Privacy Policy: https://www.cloudflare.com/privacypolicy/
 
 == Changelog ==
+
+= 1.0.19 =
+* Added an SMS Delivery Log with skipped, accepted, delivered, and failed reminder outcomes.
+* Formatted SMS reminder times in AM/PM.
+* Tied SMS consent to the phone number. Existing subscribers must opt in again after upgrading.
 
 = 1.0.18 =
 * Move Adoration Scheduler immediately above Serviam in the WordPress admin menu.
