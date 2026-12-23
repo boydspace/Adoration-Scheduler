@@ -14,7 +14,7 @@ class Installer {
      * Bump this whenever you change DB schema.
      * Keep it monotonic.
      */
-    public const DB_VERSION = '2026-11-17-03';
+    public const DB_VERSION = '2026-11-17-04';
 
     /**
      * Plugin capabilities (v1.0 guard rails).
@@ -410,7 +410,7 @@ class Installer {
         if (!self::table_exists($email_log_table)) {
             return false;
         }
-        if (!self::table_exists($wpdb->prefix . 'adoration_sms_log')) {
+        if (!self::column_exists($wpdb->prefix . 'adoration_sms_log', 'source')) {
             return false;
         }
 
@@ -1004,10 +1004,12 @@ class Installer {
             updated_at datetime NOT NULL,
             status varchar(12) NOT NULL,
             detail varchar(40) NOT NULL DEFAULT '',
+            source varchar(12) NOT NULL DEFAULT '',
             message_sid varchar(34) NOT NULL DEFAULT '',
             error_code varchar(12) NOT NULL DEFAULT '',
             PRIMARY KEY  (id),
             KEY status_id (status,id),
+            KEY signup_id_id (signup_id,id),
             KEY created_at (created_at)
         ) {$charset_collate};");
 

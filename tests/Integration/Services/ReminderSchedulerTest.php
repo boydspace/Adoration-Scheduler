@@ -80,6 +80,7 @@ class ReminderSchedulerTest extends AdorationIntegrationTestCase
         $log = new \AdorationScheduler\Domain\Repositories\SmsLogRepository();
         $rows = array_column($log->recent('skipped'), null, 'signup_id');
         $this->assertSame('sms_not_configured', $rows[$signup_id]['detail']);
+        $this->assertSame('manual', $rows[$signup_id]['source']);
     }
 
     public function test_admin_signups_table_lists_and_sorts_confirmed_rows(): void

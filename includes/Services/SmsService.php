@@ -38,12 +38,12 @@ class SmsService
     }
 
     /** Immediate outcome only; delivery is recorded separately by Twilio. */
-    public static function dispatch_reminder_sms(array $args): string
+    public static function dispatch_reminder_sms(array $args, string $source = ''): string
     {
         $signup_id = (int)($args['signup_id'] ?? 0);
         $log = $signup_id > 0 ? new SmsLogRepository() : null;
         if (!SmsSettingsPage::is_configured()) {
-            $log?->create($signup_id, 'skipped', 'sms_not_configured');
+            $log?->create($signup_id, 'skipped', 'sms_not_configured', $source);
             return 'sms_not_configured';
         }
 
@@ -54,12 +54,12 @@ class SmsService
         // ReminderScheduler::send_reminder(). Off by default.
         $to_e164 = PhoneNumberFormatter::to_e164((string)($args['phone'] ?? ''));
         if ($to_e164 === null) {
-            $log?->create($signup_id, 'skipped', 'no_valid_phone');
+            $log?->create($signup_id, 'skipped', 'no_valid_phone', $source);
             return 'no_valid_phone';
         }
 
         if (!SmsConsentService::has_valid_consent($args)) {
-            $log?->create($signup_id, 'skipped', 'no_valid_consent');
+            $log?->create($signup_id, 'skipped', 'no_valid_consent', $source);
             return 'no_valid_consent';
         }
 
@@ -74,7 +74,7 @@ class SmsService
 
         // Create the row first so a fast callback can be correlated even
         // before the Twilio API response has come back.
-        $id = $log?->create($signup_id, 'pending') ?? 0;
+        $id = $log?->create($signup_id, 'pending', '', $source) ?? 0;
         try {
             $result = self::provider()->send($to_e164, $message, $id > 0 ? TwilioSmsStatusHandler::url($id) : '');
         } catch (\Throwable $e) {
@@ -85,7 +85,8 @@ class SmsService
         $detail = (string)($result['status'] ?? '');
         $status = SmsLogRepository::classify($detail);
         if (empty($result['success'])) {
-            $log?->update_status($id, '', 'failed', 'request_failed', (string)($result['error_code'] ?? ''));
+            $detail = ($result['failure_type'] ?? '') === 'connection' ? 'connection_failed' : 'request_failed';
+            $log?->update_status($id, '', 'failed', $detail, (string)($result['error_code'] ?? ''));
         } else {
             $log?->update_status($id, SmsLogRepository::valid_sid($sid) ? $sid : '', $status ?? 'accepted',
                 $status !== null ? $detail : 'api_accepted', (string)($result['error_code'] ?? ''));

@@ -8,14 +8,15 @@ final class SmsLogRepository
 {
     public const STATUSES = ['pending', 'skipped', 'accepted', 'delivered', 'failed'];
 
-    public function create(int $signup_id, string $status, string $detail = ''): int
+    public function create(int $signup_id, string $status, string $detail = '', string $source = ''): int
     {
         global $wpdb;
         $now = current_time('mysql', true);
         $ok = $wpdb->insert($wpdb->prefix . 'adoration_sms_log', [
             'signup_id' => $signup_id, 'status' => $status, 'detail' => $detail,
+            'source' => in_array($source, ['manual', 'scheduled'], true) ? $source : '',
             'created_at' => $now, 'updated_at' => $now,
-        ], ['%d', '%s', '%s', '%s', '%s']);
+        ], ['%d', '%s', '%s', '%s', '%s', '%s']);
         return $ok === 1 ? (int)$wpdb->insert_id : 0;
     }
 
@@ -50,12 +51,13 @@ final class SmsLogRepository
         )) !== false;
     }
 
-    public function recent(string $status = '', int $before = 0): array
+    public function recent(string $status = '', int $before = 0, int $signup_id = 0): array
     {
         global $wpdb;
         return (array)$wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM %i WHERE (%s = '' OR status = %s) AND (%d = 0 OR id < %d) ORDER BY id DESC LIMIT 51",
-            $wpdb->prefix . 'adoration_sms_log', $status, $status, $before, $before
+            "SELECT * FROM %i WHERE (%s = '' OR status = %s) AND (%d = 0 OR id < %d)
+             AND (%d = 0 OR signup_id = %d) ORDER BY id DESC LIMIT 51",
+            $wpdb->prefix . 'adoration_sms_log', $status, $status, $before, $before, $signup_id, $signup_id
         ), ARRAY_A);
     }
 

@@ -192,15 +192,15 @@ class ReminderScheduler {
         }
     }
 
-    public static function send_reminder(int $signup_id): void {
-        self::dispatch_signup_reminder($signup_id, false);
+    public static function send_reminder(int $signup_id, string $source = 'scheduled'): void {
+        self::dispatch_signup_reminder($signup_id, false, $source);
     }
 
     public static function send_sms_now(int $signup_id): string {
-        return self::dispatch_signup_reminder($signup_id, true);
+        return self::dispatch_signup_reminder($signup_id, true, 'manual');
     }
 
-    private static function dispatch_signup_reminder(int $signup_id, bool $sms_only): string {
+    private static function dispatch_signup_reminder(int $signup_id, bool $sms_only, string $source): string {
         $signup_id = (int)$signup_id;
 
         $signups   = new SignupsRepository();
@@ -243,6 +243,7 @@ class ReminderScheduler {
         if ($sms_only && (!$slot || !$sched || (int)($slot['is_active'] ?? 0) !== 1
             || (int)($signup['is_active'] ?? 0) !== 1 || ($sched['status'] ?? '') !== 'active'
             || (self::parse_local_datetime_to_timestamp($date, $start) ?? 0) <= time())) {
+            (new \AdorationScheduler\Domain\Repositories\SmsLogRepository())->create($signup_id, 'skipped', 'invalid_signup', $source);
             return 'invalid_signup';
         }
 
@@ -308,7 +309,7 @@ class ReminderScheduler {
         // person has no usable phone number (see SmsService::send_reminder_sms()).
         try {
             if (class_exists(SmsService::class)) {
-                return SmsService::dispatch_reminder_sms($reminder_args);
+                return SmsService::dispatch_reminder_sms($reminder_args, $source);
             }
         } catch (\Throwable $e) {
             \AdorationScheduler\Core\Logger::error('[AdorationScheduler] SMS reminder threw for signup_id=' . $signup_id . ': ' . $e->getMessage());

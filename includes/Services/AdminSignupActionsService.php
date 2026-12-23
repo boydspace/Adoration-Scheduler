@@ -223,7 +223,7 @@ class AdminSignupActionsService
 
             // send_reminder() sends immediately using the signup's stored data; it doesn't
             // return a status, so we just trust it (it logs its own failures).
-            \AdorationScheduler\Services\ReminderScheduler::send_reminder($signup_id);
+            \AdorationScheduler\Services\ReminderScheduler::send_reminder($signup_id, 'manual');
         } catch (\Throwable $e) {
             \AdorationScheduler\Core\Logger::error('[AdorationScheduler] Admin send reminder failed signup_id=' . $signup_id . ' err=' . $e->getMessage());
             wp_safe_redirect($fail);

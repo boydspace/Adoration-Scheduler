@@ -53,7 +53,7 @@ class TwilioSmsProvider implements SmsProviderInterface
         if (is_wp_error($response)) {
             $err = $response->get_error_message();
             \AdorationScheduler\Core\Logger::error('[AdorationScheduler] Twilio send request error: ' . $err);
-            return ['success' => false, 'error' => 'Could not reach Twilio. Please try again.'];
+            return ['success' => false, 'error' => 'Could not reach Twilio. Please try again.', 'failure_type' => 'connection'];
         }
 
         $code = (int) wp_remote_retrieve_response_code($response);

@@ -5,6 +5,7 @@ namespace AdorationScheduler\Admin\Tables;
 // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- Queries are prepared from placeholders and fixed allowlisted ordering.
 
 use AdorationScheduler\Admin\Support\RowActionForm;
+use AdorationScheduler\Admin\Pages\SmsLogPage;
 use AdorationScheduler\Utils\ClergyTitles;
 
 if ( ! defined('ABSPATH') ) exit;
@@ -117,6 +118,12 @@ class SignupsListTable extends \WP_List_Table {
                     '',
                     __('Send a real SMS reminder to this volunteer now? Their scheduled reminder will remain in place.', 'adoration-scheduler')
                 );
+            }
+
+            if (SmsLogPage::can_view()) {
+                $history_url = add_query_arg(['page' => SmsLogPage::SLUG, 'signup_id' => $signup_id], admin_url('admin.php'));
+                $actions['sms_history'] = '<a href="' . esc_url($history_url) . '">' .
+                    esc_html__('View SMS History', 'adoration-scheduler') . '</a>';
             }
 
             // ✅ Cancel action (POST to admin-post.php) — matches AdminSignupActionsService
