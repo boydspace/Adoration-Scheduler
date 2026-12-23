@@ -42,7 +42,8 @@ class Menu {
             self::CAP_MANAGE_SCHEDULES,
             'adoration_scheduler_dashboard',
             [__CLASS__, 'render_dashboard_page'],
-            $icon
+            $icon,
+            25.99 // Immediately before Serviam (26).
         );
 
         // Dashboard (same-slug trick as Chapels/Settings below: relabels
