@@ -103,6 +103,23 @@ class ReminderSchedulerTest extends AdorationIntegrationTestCase
         }
     }
 
+    public function test_manual_warning_tracks_recent_sms_and_an_upcoming_queued_reminder(): void
+    {
+        [$signup_id] = $this->make_far_future_signup();
+        $now = time();
+        as_schedule_single_action($now + 2 * HOUR_IN_SECONDS, ReminderScheduler::CRON_HOOK, [$signup_id], self::AS_GROUP);
+        $log = new \AdorationScheduler\Domain\Repositories\SmsLogRepository();
+        $log->create($signup_id, 'skipped', 'no_valid_consent', 'manual');
+        $this->assertSame([0, 0], ReminderScheduler::manual_sms_warning_state($signup_id, $now));
+        $recent = $log->create($signup_id, 'accepted', 'queued', 'manual');
+        $this->assertSame([$recent, 0], ReminderScheduler::manual_sms_warning_state($signup_id, $now));
+
+        $soon = $now + 20 * MINUTE_IN_SECONDS;
+        wp_schedule_single_event($soon, ReminderScheduler::CRON_HOOK, [(string)$signup_id]);
+        $this->assertSame([$recent, $soon], ReminderScheduler::manual_sms_warning_state($signup_id, $now));
+        $this->assertSame([0, $soon], ReminderScheduler::manual_sms_warning_state($signup_id, $now + 70 * MINUTE_IN_SECONDS));
+    }
+
     public function test_schedule_24h_uses_a_custom_lead_time(): void
     {
         [$signup_id, , $expected_slot_ts] = $this->make_far_future_signup(6);

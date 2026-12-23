@@ -200,6 +200,26 @@ class ReminderScheduler {
         return self::dispatch_signup_reminder($signup_id, true, 'manual');
     }
 
+    /** Due or overdue reminders count as soon. No queue changes are made. */
+    public static function manual_sms_warning_state(int $signup_id, ?int $now = null): array {
+        $now = $now ?? time();
+        $recent = (new \AdorationScheduler\Domain\Repositories\SmsLogRepository())->latest_recent_send_id(
+            $signup_id, $now - HOUR_IN_SECONDS
+        );
+        $due = [];
+        foreach ([$signup_id, (string)$signup_id] as $arg) {
+            if (function_exists('as_next_scheduled_action')) {
+                $next = as_next_scheduled_action(self::CRON_HOOK, [$arg], self::AS_GROUP);
+                if ($next === true) $next = 1; // Action Scheduler reports an in-progress action as true.
+                if (is_int($next) && $next > 0) $due[] = $next;
+            }
+            $next = wp_next_scheduled(self::CRON_HOOK, [$arg]);
+            if ($next !== false) $due[] = (int)$next;
+        }
+        $next = $due ? min($due) : 0;
+        return [$recent, $next <= $now + HOUR_IN_SECONDS ? $next : 0];
+    }
+
     private static function dispatch_signup_reminder(int $signup_id, bool $sms_only, string $source): string {
         $signup_id = (int)$signup_id;
 

@@ -51,6 +51,16 @@ final class SmsLogRepository
         ));
     }
 
+    public function latest_recent_send_id(int $signup_id, int $since): int
+    {
+        global $wpdb;
+        return (int)$wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM %i WHERE signup_id = %d AND created_at >= %s
+             AND status IN ('pending', 'accepted', 'delivered') ORDER BY id DESC LIMIT 1",
+            $wpdb->prefix . 'adoration_sms_log', $signup_id, gmdate('Y-m-d H:i:s', $since)
+        ));
+    }
+
     public function recent(string $status = '', int $before = 0, int $signup_id = 0): array
     {
         global $wpdb;

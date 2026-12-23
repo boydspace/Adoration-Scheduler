@@ -4,7 +4,7 @@ Tags: adoration, eucharistic adoration, scheduling, church, parish
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 1.0.24
+Stable tag: 1.0.25
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,9 @@ Cloudflare Terms of Service: https://www.cloudflare.com/website-terms/
 Cloudflare Privacy Policy: https://www.cloudflare.com/privacypolicy/
 
 == Changelog ==
+
+= 1.0.25 =
+* Warned staff before manually sending an SMS if a recent attempt may have reached the adorer or an automatic reminder is due soon, overdue, or running.
 
 = 1.0.24 =
 * Added a read-only SMS Consent panel on the adorer profile, including current-number consent status, consent source and date, and recorded opt-out time.

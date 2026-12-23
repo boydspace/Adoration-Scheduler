@@ -114,9 +114,7 @@ class SignupsListTable extends \WP_List_Table {
                         'signup_id' => $signup_id,
                         'return' => admin_url('admin.php?page=adoration_scheduler_signups'),
                         '_wpnonce' => wp_create_nonce('adoration_admin_send_sms_now_' . $signup_id),
-                    ],
-                    '',
-                    __('Send a real SMS reminder to this volunteer now? Their scheduled reminder will remain in place.', 'adoration-scheduler')
+                    ]
                 );
             }
 

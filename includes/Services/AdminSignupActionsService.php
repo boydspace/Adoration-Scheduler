@@ -166,6 +166,18 @@ class AdminSignupActionsService
         $signup_id = absint($_POST['signup_id'] ?? 0);
         check_admin_referer('adoration_admin_send_sms_now_' . $signup_id);
         $return = self::get_return_url();
+        $signup = (new \AdorationScheduler\Domain\Repositories\SignupsRepository())->find($signup_id);
+        if (!$signup || ($signup['status'] ?? '') !== 'confirmed') {
+            wp_safe_redirect(self::add_toast($return, 'error', __('Choose a confirmed, upcoming signup on an active schedule.', 'adoration-scheduler')));
+            exit;
+        }
+        [$recent, $due] = ReminderScheduler::manual_sms_warning_state($signup_id);
+        $confirmation_action = 'adoration_confirm_manual_sms_' . $signup_id . '_' . $recent . '_' . $due;
+        $confirmation = sanitize_text_field(wp_unslash($_POST['sms_confirmation'] ?? ''));
+        if (!wp_verify_nonce($confirmation, $confirmation_action)) {
+            self::render_sms_confirmation($signup_id, $return, $confirmation_action, $recent, $due);
+            exit;
+        }
         $cooldown = 'as_manual_sms_' . $signup_id;
         if (get_transient($cooldown) || !self::rate_limit_ok('send_sms_now', $signup_id)) {
             wp_safe_redirect(self::add_toast($return, 'error', __('Please wait before sending another SMS reminder for this signup.', 'adoration-scheduler')));
@@ -187,6 +199,30 @@ class AdminSignupActionsService
         ];
         wp_safe_redirect(self::add_toast($return, $result === 'accepted' ? 'success' : 'error', $messages[$result] ?? $messages['failed']));
         exit;
+    }
+
+    private static function render_sms_confirmation(int $signup_id, string $return, string $confirmation_action, int $recent, int $due): void
+    {
+        ob_start();
+        ?>
+        <p><?php esc_html_e('Send a real SMS reminder for this signup now? This does not cancel or move the scheduled reminder.', 'adoration-scheduler'); ?></p>
+        <?php if ($recent > 0): ?>
+            <p><strong><?php esc_html_e('An SMS reminder for this signup was attempted in the past hour and may already have reached the volunteer.', 'adoration-scheduler'); ?></strong></p>
+        <?php endif; ?>
+        <?php if ($due > 0): ?>
+            <p><strong><?php esc_html_e('An automatic reminder is due within the next hour, is overdue, or is already running. Sending now could result in two texts.', 'adoration-scheduler'); ?></strong></p>
+        <?php endif; ?>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <input type="hidden" name="action" value="adoration_admin_send_sms_now">
+            <input type="hidden" name="signup_id" value="<?php echo esc_attr($signup_id); ?>">
+            <input type="hidden" name="return" value="<?php echo esc_attr($return); ?>">
+            <?php wp_nonce_field('adoration_admin_send_sms_now_' . $signup_id); ?>
+            <?php wp_nonce_field($confirmation_action, 'sms_confirmation', false); ?>
+            <button type="submit" class="button button-primary"><?php esc_html_e('Send SMS Now', 'adoration-scheduler'); ?></button>
+            <a href="<?php echo esc_url($return); ?>" class="button"><?php esc_html_e('Cancel', 'adoration-scheduler'); ?></a>
+        </form>
+        <?php
+        wp_die((string)ob_get_clean(), esc_html__('Confirm SMS Reminder', 'adoration-scheduler'), ['response' => 200]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML above escapes dynamic fields.
     }
 
     public static function handle_send_reminder(): void
