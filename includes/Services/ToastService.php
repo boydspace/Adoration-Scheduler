@@ -34,8 +34,11 @@ class ToastService
         add_action('template_redirect', [__CLASS__, 'maybe_redirect_toast'], 1);
 
         // Render/enqueue toast JS/CSS (admin + frontend)
-        add_action('admin_enqueue_scripts', [__CLASS__, 'enqueue_toast_assets'], 20);
-        add_action('wp_enqueue_scripts', [__CLASS__, 'enqueue_toast_assets'], 20);
+        $enqueue = static function () {
+            if (\AdorationScheduler\Core\Plugin::needs_assets()) self::enqueue_toast_assets();
+        };
+        add_action('admin_enqueue_scripts', $enqueue, 20);
+        add_action('wp_enqueue_scripts', $enqueue, 20);
     }
 
     /**

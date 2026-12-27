@@ -34,7 +34,7 @@ class EmailLogRetentionService
         add_action(self::CRON_HOOK, [__CLASS__, 'run_purge']);
 
         // Ensure scheduled
-        add_action('init', [__CLASS__, 'ensure_scheduled']);
+        add_action('adoration_scheduler_verify_jobs', [__CLASS__, 'ensure_scheduled']);
     }
 
     /**

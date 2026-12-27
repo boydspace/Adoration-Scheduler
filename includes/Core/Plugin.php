@@ -22,7 +22,75 @@ class Plugin {
     private const CAP_MANAGE_SETTINGS  = 'adoration_manage_settings';
     private const CAP_VIEW_REPORTS     = 'adoration_view_reports';
 
+    private const MAINTENANCE = 'adoration_scheduler_hourly_maintenance';
+    private const VERIFIED = 'adoration_scheduler_verified_release';
+
+    public static function maintain(): void {
+        Installer::maybe_upgrade();
+        do_action('adoration_scheduler_verify_jobs');
+    }
+
+    public static function boot_maintenance(): void {
+        add_action(self::MAINTENANCE, [self::class, 'maintain']);
+        // Keep the watchdog independent of the Action Scheduler jobs it repairs.
+        if (!wp_next_scheduled(self::MAINTENANCE)) {
+            wp_schedule_event(time() + HOUR_IN_SECONDS, 'hourly', self::MAINTENANCE);
+        }
+        $release = ADORATION_SCHEDULER_VERSION . '/' . Installer::DB_VERSION;
+        if (get_option(self::VERIFIED) !== $release ||
+            get_option('adoration_scheduler_db_version') !== Installer::DB_VERSION) {
+            // Migrations must finish before any of the plugin's queries run.
+            Installer::maybe_upgrade();
+            add_action('wp_loaded', static function () use ($release) {
+                do_action('adoration_scheduler_verify_jobs');
+                if (function_exists('as_next_scheduled_action') && did_action('action_scheduler_init')) {
+                    update_option(self::VERIFIED, $release, true);
+                }
+            }, 25);
+        }
+
+        add_filter('plugin_action_links_' . plugin_basename(ADORATION_SCHEDULER_FILE), static function ($links) {
+            if (current_user_can('manage_options')) {
+                $url = wp_nonce_url(admin_url('admin-post.php?action=adoration_scheduler_check'), 'adoration_scheduler_check');
+                $links[] = '<a href="' . esc_url($url) . '">Run maintenance</a>';
+            }
+            return $links;
+        });
+        add_action('admin_post_adoration_scheduler_check', static function () {
+            if (!current_user_can('manage_options')) wp_die('Access denied.', '', ['response'=>403]);
+            check_admin_referer('adoration_scheduler_check');
+            self::maintain();
+            wp_safe_redirect(admin_url('plugins.php?adoration_maintenance=checked'));
+            exit;
+        });
+        add_action('admin_notices', static function () {
+            if (current_user_can('manage_options') && ($_GET['adoration_maintenance'] ?? '') === 'checked') {
+                echo '<div class="notice notice-info is-dismissible"><p>Adoration Scheduler ran its database, page and recurring job checks.</p></div>';
+            }
+        });
+    }
+
+    public static function needs_assets(): bool {
+        if (is_admin()) {
+            $page = $_GET['page'] ?? '';
+            return is_string($page) && strpos($page, 'adoration_scheduler') === 0;
+        }
+        if (!empty($_COOKIE['adoration_scheduler_toast'])) return true;
+        $post = get_post();
+        return $post && strpos($post->post_content, '[adoration_') !== false;
+    }
+
+    // Builders and widgets may render shortcodes outside the queried post.
+    public static function shortcode_assets($output, $tag) {
+        if (!is_admin() && strpos($tag, 'adoration_') === 0 && !wp_script_is('adoration-scheduler-frontend-flags')) {
+            self::enqueue_frontend_assets();
+            \AdorationScheduler\Services\ToastService::enqueue_toast_assets();
+        }
+        return $output;
+    }
+
     public static function activate(): void {
+        delete_option(self::VERIFIED);
         Installer::install();
 
         $includes_dir = dirname(__DIR__); // /includes
@@ -99,6 +167,8 @@ class Plugin {
     }
 
     public static function deactivate(): void {
+        wp_clear_scheduled_hook(self::MAINTENANCE);
+        delete_option(self::VERIFIED);
         $includes_dir = dirname(__DIR__); // /includes
 
         self::require_first_existing($includes_dir, [
@@ -170,7 +240,7 @@ class Plugin {
         }
         self::$did_init = true;
 
-        Installer::maybe_upgrade();
+        self::boot_maintenance();
 
         $includes_dir = dirname(__DIR__); // /includes
 
@@ -200,7 +270,10 @@ class Plugin {
          * ✅ Assets: detect UIkit + expose flag (no forced UIkit load)
          * (ToastService handles actual toast JS/CSS enqueues when needed)
          */
-        add_action('wp_enqueue_scripts',    [__CLASS__, 'enqueue_frontend_assets'], 20);
+        add_filter('pre_do_shortcode_tag', [self::class, 'shortcode_assets'], 10, 2);
+        add_action('wp_enqueue_scripts', static function () {
+            if (self::needs_assets()) self::enqueue_frontend_assets();
+        }, 20);
         add_action('admin_enqueue_scripts', [__CLASS__, 'enqueue_admin_assets'], 20);
 
         /**
@@ -908,7 +981,7 @@ class Plugin {
 
     public static function enqueue_admin_assets($hook_suffix): void
     {
-        // Admin does NOT generally use theme UIkit; still expose a flag for consistency.
+        if (!self::needs_assets()) return; // Admin does NOT generally use theme UIkit; still expose a flag for consistency.
         wp_register_script('adoration-scheduler-admin-flags', '', [], ADORATION_SCHEDULER_VERSION, true);
         wp_enqueue_script('adoration-scheduler-admin-flags');
         wp_add_inline_script(

@@ -4,7 +4,7 @@ Tags: adoration, eucharistic adoration, scheduling, church, parish
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 1.0.29
+Stable tag: 1.0.30
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,10 @@ Cloudflare Terms of Service: https://www.cloudflare.com/website-terms/
 Cloudflare Privacy Policy: https://www.cloudflare.com/privacypolicy/
 
 == Changelog ==
+
+= 1.0.30 =
+* Check database structure, built-in pages and recurring tasks on upgrades and hourly instead of every page load. Administrators can also select Run maintenance on Installed Plugins.
+* Load notification assets on Adoration screens and notification redirects.
 
 = 1.0.29 =
 * Added an optional Email Template Designer with desktop and mobile previews and test delivery. Existing schedule-specific wording is preserved.

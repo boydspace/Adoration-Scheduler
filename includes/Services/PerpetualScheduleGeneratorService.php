@@ -39,7 +39,7 @@ class PerpetualScheduleGeneratorService
 
     public static function register(): void {
         add_action(self::CRON_HOOK, [self::class, 'run_sync']);
-        add_action('wp_loaded', [self::class, 'maybe_schedule'], 20);
+        add_action('adoration_scheduler_verify_jobs', [self::class, 'maybe_schedule'], 20);
     }
 
     public static function activate(): void {
@@ -52,6 +52,7 @@ class PerpetualScheduleGeneratorService
     }
 
     public static function force_reschedule(): void {
+        delete_option('adoration_scheduler_verified_release');
         update_option(self::OPT_FORCE_RESCHEDULE, 1, false);
     }
 

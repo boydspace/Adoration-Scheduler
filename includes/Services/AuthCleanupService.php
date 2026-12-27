@@ -72,7 +72,7 @@ class AuthCleanupService
          *
          * wp_loaded is late enough that AS has completed init on normal requests.
          */
-        add_action('wp_loaded', [self::class, 'maybe_schedule'], 20);
+        add_action('adoration_scheduler_verify_jobs', [self::class, 'maybe_schedule'], 20);
     }
 
     /**
@@ -99,6 +99,7 @@ class AuthCleanupService
      */
     public static function force_reschedule(): void
     {
+        delete_option('adoration_scheduler_verified_release');
         update_option(self::OPT_FORCE_RESCHEDULE, 1, false);
     }
 

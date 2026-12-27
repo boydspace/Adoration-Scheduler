@@ -43,7 +43,7 @@ class NoShowAlertService
 
     public static function register(): void {
         add_action(self::CRON_HOOK, [self::class, 'run_check']);
-        add_action('wp_loaded', [self::class, 'maybe_schedule'], 21);
+        add_action('adoration_scheduler_verify_jobs', [self::class, 'maybe_schedule'], 21);
     }
 
     public static function activate(): void {
