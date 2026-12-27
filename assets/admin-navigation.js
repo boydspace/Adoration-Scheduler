@@ -7,13 +7,14 @@
     if (!current()) return;
     let pending, dirty = false;
     const markDirty = event => {
+        if (event.target.closest('[data-adoration-design]')) return;
         if (event.target.closest(view + ' form[method="post" i]')) dirty = true;
     };
     document.addEventListener('input', markDirty);
     document.addEventListener('change', markDirty);
     const editors = root => [...root.querySelectorAll('textarea.wp-editor-area')];
     function canLeave() {
-        return !(dirty || editors(current()).some(field => window.tinymce?.get(field.id)?.isDirty()))
+        return !(dirty || current().querySelector("[data-adoration-design]")?.adorationDirty?.() || editors(current()).some(field => window.tinymce?.get(field.id)?.isDirty()))
             || confirm('Leave without saving your changes?');
     }
     function init(root) {
@@ -32,6 +33,7 @@
             tag.replaceWith(script);
         }
         dirty = false;
+        document.dispatchEvent(new Event('adoration:admin'));
     }
     function highlight(page) {
         let section = page;

@@ -9,6 +9,8 @@ use AdorationScheduler\Domain\Repositories\SchedulesRepository;
 use AdorationScheduler\Domain\Repositories\EmailLogRepository;
 use AdorationScheduler\Utils\ClergyTitles;
 
+require_once __DIR__ . '/EmailDesigner.php';
+
 class NotificationService
 {
     /**
@@ -56,7 +58,7 @@ class NotificationService
      * - reminder_24h
      * - magic_link
      */
-    public static function send_test_template(string $template_key, string $to, int $schedule_id = 0): bool
+    public static function send_test_template(string $template_key, string $to, int $schedule_id = 0, ?array $design = null): bool
     {
         $to = trim((string)$to);
         if ($to === '' || !is_email($to)) return false;
@@ -71,13 +73,14 @@ class NotificationService
 
         return self::send_mail(
             $to,
-            $subject,
-            $body,
+            $design === null ? $subject : '[Test] ' . $subject,
+            $design === null ? $body : "Sample only. No signup has changed.\n\n" . $body,
             'admin',
             $template_key,
             $args,
             (string)($args['dedupe_key'] ?? ''),
-            (int)($args['dedupe_ttl'] ?? 0)
+            (int)($args['dedupe_ttl'] ?? 0),
+            $design
         );
     }
 
@@ -419,7 +422,8 @@ class NotificationService
         string $type,
         array $args,
         string $dedupe_key = '',
-        int $dedupe_ttl = 0
+        int $dedupe_ttl = 0,
+        ?array $design = null
     ): bool {
         $templates = self::get_templates_for_args($args);
 
@@ -473,7 +477,7 @@ class NotificationService
 
         // Reset last error, then attempt send.
         self::$last_mail_error = '';
-        $sent = (bool) wp_mail($to, $subject, $body, $headers);
+        $sent = (bool) \AdorationScheduler\EmailDesign\email_dispatch($to, $subject, $body, $headers, $design);
 
         // Log send attempt (best-effort; never break sending)
         try {
@@ -1124,6 +1128,12 @@ class NotificationService
         return 'fallback:' . $type . ':' . sha1($fingerprint);
     }
 
+    public static function preview_template(string $type): array
+    {
+        $args = self::sample_args_for_test($type, 'sample@example.org');
+        return [self::render_subject($type, $args), self::render_body($type, $args)];
+    }
+
     private static function sample_args_for_test(string $template_key, string $to_email, int $schedule_id = 0): array
     {
         $slot_date  = date_i18n('F j, Y');
@@ -1143,6 +1153,7 @@ class NotificationService
             'slot_start'     => $slot_start,
             'slot_end'       => $slot_end,
             'church_name'    => get_bloginfo('name'),
+            'checkin_url'    => home_url('/my-adoration/?checkin=TESTTOKEN'),
             'manage_url'     => home_url('/my-adoration/?magic=TESTTOKEN'),
             'magic_url'      => home_url('/my-adoration/?magic=TESTTOKEN'),
 

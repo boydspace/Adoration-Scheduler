@@ -30,6 +30,7 @@ Adoration Scheduler turns WordPress into a complete Eucharistic Adoration schedu
 
 ### Communications
 - Automatic email confirmations, reminders, and cancellations — every outgoing email is editable from Email Templates, with merge tags and a send-test tool.
+- **Email Templates → Designer** lets WordPress administrators style Adoration Scheduler emails independently. Preview the global wording, choose a logo and banner, customize colors and spacing, and send a sample to yourself before saving. Schedule-specific wording still applies to outgoing mail. Styling starts off. Check for other email styling plugins before enabling it to avoid duplicate layouts.
 - Optional SMS text reminders via Twilio, alongside the existing email reminder — a parish enables SMS as an option, but each adorer separately chooses whether they want it, on their own "Reminder Preferences" dashboard widget.
 - Per-person reminder preferences: each adorer chooses which channel(s) (email, text, both, or neither) and how many hours before their hour they're reminded — configurable lead time avoids, for example, a text arriving at 3am the day before a 3am hour.
 - Daily coverage-gap alert emails warning staff about unfilled hours coming up soon, with a configurable time window and recipient address.

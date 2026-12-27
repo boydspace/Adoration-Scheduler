@@ -4,7 +4,7 @@ Tags: adoration, eucharistic adoration, scheduling, church, parish
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 1.0.28
+Stable tag: 1.0.29
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,9 @@ Cloudflare Terms of Service: https://www.cloudflare.com/website-terms/
 Cloudflare Privacy Policy: https://www.cloudflare.com/privacypolicy/
 
 == Changelog ==
+
+= 1.0.29 =
+* Added an optional Email Template Designer with desktop and mobile previews and test delivery. Existing schedule-specific wording is preserved.
 
 = 1.0.28 =
 * Navigate between admin sections and tabs without reloading the entire page. Includes a white outline monstrance icon for the WordPress sidebar.

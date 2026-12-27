@@ -352,6 +352,15 @@ class Menu {
         if (current_user_can(self::CAP_MANAGE_SETTINGS)) {
             wp_enqueue_editor();
             wp_enqueue_media();
+            foreach (['css', 'js'] as $ext) {
+                $asset = 'assets/email-designer.' . $ext;
+                $version = filemtime(ADORATION_SCHEDULER_DIR . $asset);
+                if ($ext === 'css') {
+                    wp_enqueue_style('adoration-email-designer', ADORATION_SCHEDULER_URL . $asset, [], $version);
+                } else {
+                    wp_enqueue_script('adoration-email-designer', ADORATION_SCHEDULER_URL . $asset, [], $version, true);
+                }
+            }
             $deps[] = 'jquery-ui-sortable';
         }
         $file = dirname(__DIR__, 2) . '/assets/admin-navigation.js';

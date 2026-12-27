@@ -18,6 +18,8 @@ use AdorationScheduler\Admin\Pages\EmailTemplates\Tabs\WaitlistPromotedTab;
 
 if ( ! defined('ABSPATH') ) exit;
 
+require_once dirname(__DIR__, 2) . '/Services/EmailDesigner.php';
+
 class EmailTemplatesPage {
 
     public const OPTION_KEY = 'adoration_scheduler_email_templates';
@@ -27,6 +29,7 @@ class EmailTemplatesPage {
      * IMPORTANT: must be registered on every admin request (not just when page renders).
      */
     public static function register_actions(): void {
+        add_action('wp_ajax_adoration_scheduler_email_design', 'AdorationScheduler\EmailDesign\handle_request');
         add_action('admin_post_adoration_scheduler_save_email_templates', [__CLASS__, 'handle_save']);
         add_action('admin_post_adoration_scheduler_test_email_template', [__CLASS__, 'handle_send_test']);
     }
@@ -272,6 +275,14 @@ class EmailTemplatesPage {
         ];
     }
 
+    public static function design_samples(): array {
+        $samples = [];
+        foreach (self::tabs() as $key => $class) {
+            if ($key !== 'sender') $samples[$key] = $class::label();
+        }
+        return $samples;
+    }
+
     private static function default_tab(): string {
         return 'sender';
     }
@@ -282,7 +293,7 @@ class EmailTemplatesPage {
         if ($tab === '') $tab = self::default_tab();
 
         $tabs = self::tabs();
-        if (!isset($tabs[$tab])) {
+        if ($tab !== 'designer' && !isset($tabs[$tab])) {
             $tab = self::default_tab();
         }
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
@@ -385,9 +396,7 @@ class EmailTemplatesPage {
         $t = self::get_templates();
         $tab_key = self::current_tab();
         $tabs = self::tabs();
-        $tab_class = $tabs[$tab_key];
-
-        $tab = new $tab_class($t);
+        $tabs = ['designer' => null] + $tabs;
 
         echo '<div class="wrap">';
         echo '<h1>' . esc_html__('Email Templates', 'adoration-scheduler') . '</h1>';
@@ -407,12 +416,19 @@ class EmailTemplatesPage {
         echo '<h2 class="nav-tab-wrapper">';
         foreach ($tabs as $key => $cls) {
             $active = ($key === $tab_key) ? ' nav-tab-active' : '';
-            $label = method_exists($cls, 'label') ? $cls::label() : $key;
+            $label = $key === 'designer' ? __('Designer', 'adoration-scheduler') : $cls::label();
             echo '<a class="nav-tab' . esc_attr($active) . '" href="' . esc_url(self::admin_page_url(['tab' => $key])) . '">'
                 . esc_html($label)
                 . '</a>';
         }
         echo '</h2>';
+        if ($tab_key === 'designer') {
+            \AdorationScheduler\EmailDesign\email_designer_screen();
+            echo '</div>';
+            return;
+        }
+        $tab_class = $tabs[$tab_key];
+        $tab = new $tab_class($t);
 
         echo '<p>Available tags: <code>{title}</code> <code>{title_first_name}</code> <code>{first_name}</code> <code>{last_name}</code> <code>{schedule_title}</code> <code>{slot_date}</code> <code>{slot_start}</code> <code>{slot_end}</code> <code>{church_name}</code> <code>{manage_url}</code> <code>{checkin_url}</code></p>';
         echo '<p class="description">This tab\'s own tags (e.g. <code>{gap_count}</code>, <code>{no_show_count}</code>) are listed above the editor below.</p>';
